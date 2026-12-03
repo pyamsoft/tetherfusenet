@@ -48,7 +48,7 @@ android {
 
 kotlin {
   compilerOptions {
-    languageVersion = KotlinVersion.KOTLIN_2_4
+    languageVersion = KotlinVersion.KOTLIN_2_5
     jvmTarget = JvmTarget.JVM_21
   }
 }

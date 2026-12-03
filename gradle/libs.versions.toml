@@ -10,7 +10,7 @@ agp = "9.5.3"
 cacheFix = "3.0.3"
 
 # Kotlin
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 coroutines = "1.11.0"
 
 # Us
@@ -20,8 +20,8 @@ pydroid = "30.0.6"
 leakCanary = "2.14"
 timber = "5.0.1"
 
+
 qrCode = "4.5.0"
-dagger = "2.60.1"
 netty = "4.2.21.Final"
 # Silence SLF4J logging warnings
 slf4j = "2.0.20"
@@ -35,11 +35,12 @@ preference = "1.2.1"
 testRunner = "1.7.0"
 
 # Compose
-compose = "1.13.0"
+compose = "1.13.1"
 composeMaterial3 = "1.5.0"
 
 # Google
-ksp = "2.3.14"
+dagger = "2.61"
+ksp = "2.3.15"
 
 # Images
 coil = "3.6.3"
