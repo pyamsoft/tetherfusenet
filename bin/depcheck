@@ -31,7 +31,7 @@ main() {
   }
 
   # Run gradle
-  "${ROOT}/gradlew" cDU --no-configuration-cache "$@" || return 1
+  "${ROOT}/gradlew" cDU "$@" || return 1
   return 0
 }
 
