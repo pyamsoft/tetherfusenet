@@ -81,7 +81,7 @@ internal constructor(
 
     val promise = bootstrapChannel.newPromise()
 
-    val connectTo = connectTo@ { resolved: InetSocketAddress ->
+    val connectTo = connectTo@{ resolved: InetSocketAddress ->
       bootstrapChannel.connect(resolved).addListener { connectFuture ->
         if (connectFuture.isSuccess) {
           promise.trySuccess()
