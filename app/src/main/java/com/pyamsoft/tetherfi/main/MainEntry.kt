@@ -198,6 +198,9 @@ fun MainEntry(
     // Which then triggers the page update function
     val index = allDestinations.indexOf(tab)
     scope.launch(context = dispatchers.main) { pagerState.animateScrollToPage(index) }
+
+    // Return Unit instead of Job
+    return@rememberUpdatedState
   }
 
   MountHooks(
