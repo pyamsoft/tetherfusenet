@@ -104,6 +104,13 @@ caupain {
       repository(DefaultRepositories.google)
       repository(DefaultRepositories.mavenCentral)
       repository(DefaultRepositories.gradlePlugins)
+
+      // Jitpack
+      repository("https://jitpack.io") {
+        include("com.github.pyamsoft.cachify")
+        include("com.github.pyamsoft.pydroid")
+        include("com.github.pyamsoft")
+      }
     }
     plugins {
       repository(DefaultRepositories.gradlePlugins)
