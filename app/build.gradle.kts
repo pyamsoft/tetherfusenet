@@ -26,8 +26,11 @@ plugins {
   alias(libs.plugins.compose.compiler)
   alias(libs.plugins.android.cacheFix)
 
-  // Not working yet with Kotlin 2.5
-  // alias(libs.plugins.hotswan.compiler)
+  // Only apply if we are in a development environment
+  val isDevelopmentIDE: Boolean = (System.getenv("PYAMSOFT_DEVELOPMENT_IDE").orEmpty() == "1")
+  if (isDevelopmentIDE) {
+    alias(libs.plugins.hotswan.compiler)
+  }
 }
 
 android {
