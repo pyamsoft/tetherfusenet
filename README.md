@@ -117,6 +117,13 @@ will never track you, or sell or share your data. TetherFuseNet offers in-app pu
 which you may purchase to support the developer. These purchases are never
 required to use the application or any features.
 
+## Frequently asked questions
+
+- Why did the name change from TetherFi? See [#468](https://github.com/pyamsoft/tetherfusenet/issues/468).
+- How does UDP support work? See [#101](https://github.com/pyamsoft/tetherfusenet/issues/101); UDP support is not perfect.
+- Is the app unavailable on Google Play in your region? See [#563](https://github.com/pyamsoft/tetherfusenet/issues/563).
+- For more troubleshooting and known limitations, see the [Wiki](https://github.com/pyamsoft/tetherfusenet/wiki).
+
 ## Development
 
 TetherFuseNet is developed in the open on GitHub at:
