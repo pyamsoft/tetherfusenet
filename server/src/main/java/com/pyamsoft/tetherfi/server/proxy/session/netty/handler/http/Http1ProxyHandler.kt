@@ -588,7 +588,7 @@ private constructor(
     headers.remove(HttpHeaderNames.PROXY_AUTHORIZATION)
 
     // Force Host to match the URI target, not whatever the client sent
-    headers.set(HttpHeaderNames.HOST, parsed.resolvedHostName)
+    headers.set(HttpHeaderNames.HOST, formatHostHeader(parsed))
   }
 
   private fun handleHttpRelay(
@@ -745,6 +745,14 @@ private constructor(
 
     private const val HTTP_PREFIX = "http://"
     private const val HTTPS_PREFIX = "https://"
+
+    @JvmStatic
+    @CheckResult
+    private fun formatHostHeader(parsed: HttpHostAndPort): String {
+      val hostName = parsed.resolvedHostName
+      val host = if (hostName.contains(":")) "[$hostName]" else hostName
+      return if (parsed.resolvedPort == PORT_HTTP) host else "$host:${parsed.resolvedPort}"
+    }
 
     @JvmStatic
     @CheckResult
