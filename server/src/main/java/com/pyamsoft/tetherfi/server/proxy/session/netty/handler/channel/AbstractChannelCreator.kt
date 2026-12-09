@@ -143,7 +143,8 @@ internal constructor(
       val literal = NetUtil.createInetAddressFromIpAddressString(hostName)
       if (literal != null) {
         bootstrapChannel.connectTo(
-          promise = promise, address = InetSocketAddress(literal, port),
+          promise = promise,
+          address = InetSocketAddress(literal, port),
         )
         return@addListener
       }
