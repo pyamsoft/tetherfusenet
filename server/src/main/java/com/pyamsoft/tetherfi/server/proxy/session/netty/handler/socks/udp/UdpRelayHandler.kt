@@ -34,13 +34,13 @@ import io.netty.channel.ChannelHandlerContext
 import io.netty.channel.socket.DatagramPacket
 import io.netty.util.AttributeKey
 import io.netty.util.ReferenceCountUtil
+import java.net.InetSocketAddress
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import java.net.InetSocketAddress
-import kotlin.time.Duration.Companion.seconds
 
 internal class UdpRelayHandler
 private constructor(
