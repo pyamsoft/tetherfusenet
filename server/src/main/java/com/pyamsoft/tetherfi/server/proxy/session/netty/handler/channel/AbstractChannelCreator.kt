@@ -30,11 +30,11 @@ import io.netty.channel.ChannelInitializer
 import io.netty.channel.ChannelPromise
 import io.netty.channel.EventLoop
 import io.netty.util.NetUtil
+import java.net.InetSocketAddress
+import java.net.UnknownHostException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
-import java.net.InetSocketAddress
-import java.net.UnknownHostException
 
 internal abstract class AbstractChannelCreator<T : Channel>
 internal constructor(
@@ -76,20 +76,20 @@ internal constructor(
   }
 
   private suspend fun Channel.resolveDns(
-    promise: ChannelPromise,
-    eventLoop: EventLoop,
-    hostName: String,
-    port: Int,
+      promise: ChannelPromise,
+      eventLoop: EventLoop,
+      hostName: String,
+      port: Int,
   ) {
     val self = this
 
     // Resolve in the IO branch (blocking)
     val resolved =
-      self.resolveDnsAddress(
-        dispatchers = dispatchers,
-        hostName = hostName,
-        port = port,
-      )
+        self.resolveDnsAddress(
+            dispatchers = dispatchers,
+            hostName = hostName,
+            port = port,
+        )
 
     // Hop back onto the channel's event loop before touching the channel
     try {
@@ -101,8 +101,8 @@ internal constructor(
         }
 
         self.connectTo(
-          promise = promise,
-          address = resolved,
+            promise = promise,
+            address = resolved,
         )
       }
     } catch (@LintIgnoreTooGenericExceptionCaught e: Throwable) {
@@ -143,8 +143,8 @@ internal constructor(
       val literal = NetUtil.createInetAddressFromIpAddressString(hostName)
       if (literal != null) {
         bootstrapChannel.connectTo(
-          promise = promise,
-          address = InetSocketAddress(literal, port),
+            promise = promise,
+            address = InetSocketAddress(literal, port),
         )
         return@addListener
       }
@@ -153,10 +153,10 @@ internal constructor(
       scope
           .launch(context = dispatchers.io) {
             bootstrapChannel.resolveDns(
-              promise = promise,
-              eventLoop = eventLoop,
-              hostName = hostName,
-              port = port,
+                promise = promise,
+                eventLoop = eventLoop,
+                hostName = hostName,
+                port = port,
             )
           }
           .invokeOnCompletion { throwable ->

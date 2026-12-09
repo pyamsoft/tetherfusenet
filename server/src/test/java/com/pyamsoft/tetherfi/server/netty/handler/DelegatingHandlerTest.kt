@@ -49,7 +49,7 @@ class DelegatingHandlerTest {
             scope = this,
             tcp = factoryParams.provideTcpChannelCreator(),
             udp =
-                if (factoryParams.isSocksEnabled) factoryParams.provideUdpChannelCreator()
+                if (factoryParams.isSocksEnabled) factoryParams.provideUdpChannelCreators()
                 else null,
         )
 

@@ -29,6 +29,7 @@ import com.pyamsoft.tetherfi.server.proxy.session.netty.handler.ProtocolDelegati
 import com.pyamsoft.tetherfi.server.proxy.session.netty.handler.channel.ChannelCreator
 import com.pyamsoft.tetherfi.server.proxy.session.netty.handler.channel.TcpChannelCreator
 import com.pyamsoft.tetherfi.server.proxy.session.netty.handler.channel.UdpChannelCreator
+import com.pyamsoft.tetherfi.server.proxy.session.netty.handler.channel.UdpChannelCreators
 import io.netty.channel.Channel
 import io.netty.channel.socket.SocketChannel
 import io.netty.handler.logging.LogLevel
@@ -65,7 +66,7 @@ internal constructor(
         onError = onError,
     ) {
 
-  private var udpSocketCreator: ChannelCreator? = null
+  private var udpSocketCreators: UdpChannelCreators? = null
   private var tcpSocketCreator: ChannelCreator? = null
 
   private val delegatingHandlerFactory =
@@ -86,12 +87,22 @@ internal constructor(
     Timber.d { "Netty proxy server initialized!" }
 
     if (isSocksEnabled) {
-      udpSocketCreator =
-          UdpChannelCreator(
-              scope = scope,
-              dispatchers = dispatchers,
-              socketTagger = socketTagger,
-              androidPreferredNetwork = androidPreferredNetwork,
+      udpSocketCreators =
+          UdpChannelCreators(
+              client =
+                  UdpChannelCreator(
+                      scope = scope,
+                      dispatchers = dispatchers,
+                      socketTagger = socketTagger,
+                      androidPreferredNetwork = null,
+                  ),
+              upstream =
+                  UdpChannelCreator(
+                      scope = scope,
+                      dispatchers = dispatchers,
+                      socketTagger = socketTagger,
+                      androidPreferredNetwork = androidPreferredNetwork,
+                  ),
           )
     }
 
@@ -105,7 +116,7 @@ internal constructor(
   }
 
   override fun onServerStopped() {
-    udpSocketCreator = null
+    udpSocketCreators = null
     tcpSocketCreator = null
   }
 
@@ -130,7 +141,7 @@ internal constructor(
 
                 // If this is NULL, then SOCKS is disabled.
                 // If non-null SOCKS is enabled
-                udp = udpSocketCreator,
+                udp = udpSocketCreators,
             ),
         ),
     )

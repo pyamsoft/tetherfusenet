@@ -31,6 +31,7 @@ import com.pyamsoft.tetherfi.server.proxy.session.netty.SuspendingNettyDelegatin
 import com.pyamsoft.tetherfi.server.proxy.session.netty.handler.channel.ChannelCreator
 import com.pyamsoft.tetherfi.server.proxy.session.netty.handler.channel.TcpChannelCreator
 import com.pyamsoft.tetherfi.server.proxy.session.netty.handler.channel.UdpChannelCreator
+import com.pyamsoft.tetherfi.server.proxy.session.netty.handler.channel.UdpChannelCreators
 import io.netty.channel.Channel
 import io.netty.channel.ChannelFuture
 import io.netty.channel.ChannelHandler
@@ -155,7 +156,7 @@ internal object TestSetup {
       val serverSocketTimeout: ServerSocketTimeout,
       val dispatchers: AppDispatchers,
       val provideTcpChannelCreator: () -> ChannelCreator,
-      val provideUdpChannelCreator: () -> ChannelCreator,
+      val provideUdpChannelCreators: () -> UdpChannelCreators,
   )
 
   data class HandlerContext(
@@ -250,8 +251,11 @@ internal object TestSetup {
                     provideTcpChannelCreator = {
                       tcpSocketCreator.wrap(workerGroup) { onTcpChannelCreated(it) }
                     },
-                    provideUdpChannelCreator = {
-                      udpSocketCreator.wrap(workerGroup) { onUdpChannelCreated(it) }
+                    provideUdpChannelCreators = {
+                      UdpChannelCreators(
+                          client = udpSocketCreator.wrap(workerGroup) { onUdpChannelCreated(it) },
+                          upstream = udpSocketCreator.wrap(workerGroup) {},
+                      )
                     },
                 ),
             ),

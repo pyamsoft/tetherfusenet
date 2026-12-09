@@ -26,6 +26,7 @@ import com.pyamsoft.tetherfi.server.clients.AllowedClients
 import com.pyamsoft.tetherfi.server.clients.BlockedClients
 import com.pyamsoft.tetherfi.server.clients.ClientResolver
 import com.pyamsoft.tetherfi.server.proxy.session.netty.handler.channel.ChannelCreator
+import com.pyamsoft.tetherfi.server.proxy.session.netty.handler.channel.UdpChannelCreators
 import com.pyamsoft.tetherfi.server.proxy.session.netty.handler.http.Http1ProxyHandler
 import com.pyamsoft.tetherfi.server.proxy.session.netty.handler.socks.Socks4ProxyHandler
 import com.pyamsoft.tetherfi.server.proxy.session.netty.handler.socks.Socks5ProxyHandler
@@ -54,7 +55,7 @@ private constructor(
     private val dispatchers: AppDispatchers,
     private val tcpSocketCreator: ChannelCreator,
     // IF this is NULL, SOCKS is not enabled
-    private val udpSocketCreator: ChannelCreator?,
+    private val udpSocketCreators: UdpChannelCreators?,
     blockedClients: BlockedClients,
 ) : ByteToMessageDecoder() {
 
@@ -133,7 +134,7 @@ private constructor(
     try {
       when (socksVersion) {
         SocksVersion.SOCKS4a -> {
-          if (udpSocketCreator == null) {
+          if (udpSocketCreators == null) {
             Timber.w { "DROP: SOCKS4a traffic received but SOCKS was not enabled" }
             ctx.close()
             return
@@ -160,7 +161,7 @@ private constructor(
         }
 
         SocksVersion.SOCKS5 -> {
-          val udpControl = udpSocketCreator
+          val udpControl = udpSocketCreators
           if (udpControl == null) {
             Timber.w { "DROP: SOCKS5 traffic received but SOCKS was not enabled" }
             ctx.close()
@@ -227,7 +228,7 @@ private constructor(
       val scope: CoroutineScope,
       val tcp: ChannelCreator,
       // IF this is NULL, SOCKS is not enabled
-      val udp: ChannelCreator?,
+      val udp: UdpChannelCreators?,
   )
 
   companion object {
@@ -256,7 +257,7 @@ private constructor(
             tcpSocketCreator = params.tcp,
 
             // IF this is NULL, SOCKS is not enabled
-            udpSocketCreator = params.udp,
+            udpSocketCreators = params.udp,
         )
       }
     }

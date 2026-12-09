@@ -35,8 +35,8 @@ import io.netty.handler.codec.socksx.v5.Socks5CommandStatus
 import io.netty.handler.codec.socksx.v5.Socks5CommandType
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNull
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -56,12 +56,11 @@ class Socks5HandlerTest {
             serverSocketTimeout = factoryParams.serverSocketTimeout,
             allowedClients = factoryParams.allowed,
             blockedClients = factoryParams.blocked,
-            clientResolver = factoryParams.resolver,
             dispatchers = factoryParams.dispatchers,
             tcpSocketCreator = factoryParams.provideTcpChannelCreator(),
         )
 
-    return factory.create(factoryParams.provideUdpChannelCreator())
+    return factory.create(factoryParams.provideUdpChannelCreators())
   }
 
   @Test
@@ -165,45 +164,44 @@ class Socks5HandlerTest {
       }
 
   @Test
-  fun `test SOCKS5 holds client data while the outbound connects`(): Unit =
-      runBlockingWithDelays {
-        withLogging {
-          val context =
-              TestSetup.withHandler(
-                  scope = this,
-                  isHttpEnabled = false,
-                  isSocksEnabled = true,
-                  factory = { this@runBlockingWithDelays.socks5HandlerFactory(it) },
-                  dispatchers = AppDispatchers.create(),
-              )
-
-          val channel = context.channel
-          Socks5ProxyHandler.applyChannelAttributes(
-              channel = channel,
-              client = context.resolver.ensure(channel.remoteAddress().address),
+  fun `test SOCKS5 holds client data while the outbound connects`(): Unit = runBlockingWithDelays {
+    withLogging {
+      val context =
+          TestSetup.withHandler(
+              scope = this,
+              isHttpEnabled = false,
+              isSocksEnabled = true,
+              factory = { this@runBlockingWithDelays.socks5HandlerFactory(it) },
+              dispatchers = AppDispatchers.create(),
           )
 
-          val req =
-              DefaultSocks5CommandRequest(
-                  Socks5CommandType.CONNECT,
-                  Socks5AddressType.IPv4,
-                  "192.168.0.1",
-                  43210,
-              )
+      val channel = context.channel
+      Socks5ProxyHandler.applyChannelAttributes(
+          channel = channel,
+          client = context.resolver.ensure(channel.remoteAddress().address),
+      )
 
-          val earlyData: ByteBuf = Unpooled.copiedBuffer(byteArrayOf(1, 2, 3))
+      val req =
+          DefaultSocks5CommandRequest(
+              Socks5CommandType.CONNECT,
+              Socks5AddressType.IPv4,
+              "192.168.0.1",
+              43210,
+          )
 
-          channel.apply {
-            writeInbound(req)
-            writeInbound(earlyData)
-            flushInbound()
-            runPendingTasks()
-            checkException()
-          }
+      val earlyData: ByteBuf = Unpooled.copiedBuffer(byteArrayOf(1, 2, 3))
 
-          assertFalse(channel.config().isAutoRead)
-          assertEquals(1, earlyData.refCnt())
-          assertNull(channel.readInbound<Any>())
-        }
+      channel.apply {
+        writeInbound(req)
+        writeInbound(earlyData)
+        flushInbound()
+        runPendingTasks()
+        checkException()
       }
+
+      assertFalse(channel.config().isAutoRead)
+      assertEquals(1, earlyData.refCnt())
+      assertNull(channel.readInbound<Any>())
+    }
+  }
 }
