@@ -27,13 +27,14 @@ import io.netty.channel.Channel
 import io.netty.channel.ChannelFactory
 import io.netty.channel.ChannelFuture
 import io.netty.channel.ChannelInitializer
+import io.netty.channel.ChannelPromise
 import io.netty.channel.EventLoop
 import io.netty.util.NetUtil
-import java.net.InetSocketAddress
-import java.net.UnknownHostException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import java.net.InetSocketAddress
+import java.net.UnknownHostException
 
 internal abstract class AbstractChannelCreator<T : Channel>
 internal constructor(
@@ -61,6 +62,56 @@ internal constructor(
         )
   }
 
+  private fun Channel.connectTo(promise: ChannelPromise, address: InetSocketAddress) {
+    val self = this
+
+    self.connect(address).addListener { connectFuture ->
+      if (connectFuture.isSuccess) {
+        promise.trySuccess()
+      } else {
+        promise.tryFailure(connectFuture.cause())
+        self.close()
+      }
+    }
+  }
+
+  private suspend fun Channel.resolveDns(
+    promise: ChannelPromise,
+    eventLoop: EventLoop,
+    hostName: String,
+    port: Int,
+  ) {
+    val self = this
+
+    // Resolve in the IO branch (blocking)
+    val resolved =
+      self.resolveDnsAddress(
+        dispatchers = dispatchers,
+        hostName = hostName,
+        port = port,
+      )
+
+    // Hop back onto the channel's event loop before touching the channel
+    try {
+      eventLoop.runInEventLoop {
+        if (resolved == null) {
+          promise.tryFailure(UnknownHostException(hostName))
+          self.close()
+          return@runInEventLoop
+        }
+
+        self.connectTo(
+          promise = promise,
+          address = resolved,
+        )
+      }
+    } catch (@LintIgnoreTooGenericExceptionCaught e: Throwable) {
+      Timber.e(e) { "Error during eventLoop execution submission" }
+      promise.tryFailure(e)
+      self.close()
+    }
+  }
+
   override fun bind(
       eventLoop: EventLoop,
       onChannelInitialized: (Channel) -> Unit,
@@ -81,20 +132,6 @@ internal constructor(
 
     val promise = bootstrapChannel.newPromise()
 
-    val connectTo = connectTo@{ resolved: InetSocketAddress ->
-      bootstrapChannel.connect(resolved).addListener { connectFuture ->
-        if (connectFuture.isSuccess) {
-          promise.trySuccess()
-        } else {
-          promise.tryFailure(connectFuture.cause())
-          bootstrapChannel.close()
-        }
-      }
-
-      // Explicit Unit
-      return@connectTo
-    }
-
     registerFuture.addListener {
       if (!registerFuture.isSuccess) {
         promise.tryFailure(registerFuture.cause())
@@ -105,37 +142,21 @@ internal constructor(
       // Literally an IP address, fast path without coroutine
       val literal = NetUtil.createInetAddressFromIpAddressString(hostName)
       if (literal != null) {
-        connectTo(InetSocketAddress(literal, port))
+        bootstrapChannel.connectTo(
+          promise = promise, address = InetSocketAddress(literal, port),
+        )
         return@addListener
       }
 
       // Branch off to IO
       scope
           .launch(context = dispatchers.io) {
-            // Resolve in the IO branch (blocking)
-            val resolved =
-                bootstrapChannel.resolveDnsAddress(
-                    dispatchers = dispatchers,
-                    hostName = hostName,
-                    port = port,
-                )
-
-            // Hop back onto the channel's event loop before touching the channel
-            try {
-              eventLoop.runInEventLoop {
-                if (resolved == null) {
-                  promise.tryFailure(UnknownHostException(hostName))
-                  bootstrapChannel.close()
-                  return@runInEventLoop
-                }
-
-                connectTo(resolved)
-              }
-            } catch (@LintIgnoreTooGenericExceptionCaught e: Throwable) {
-              Timber.e(e) { "Error during eventLoop execution submission" }
-              promise.tryFailure(e)
-              bootstrapChannel.close()
-            }
+            bootstrapChannel.resolveDns(
+              promise = promise,
+              eventLoop = eventLoop,
+              hostName = hostName,
+              port = port,
+            )
           }
           .invokeOnCompletion { throwable ->
             if (throwable != null) {
