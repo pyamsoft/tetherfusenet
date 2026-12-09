@@ -44,9 +44,9 @@ import io.netty.handler.logging.LogLevel
 import io.netty.handler.logging.LoggingHandler
 import io.netty.util.ReferenceCountUtil
 import io.netty.util.concurrent.Future
-import java.net.InetSocketAddress
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import java.net.InetSocketAddress
 
 internal abstract class SocksProxyHandler<T : SocksMessage>
 internal constructor(
@@ -86,10 +86,16 @@ internal constructor(
     }
   }
 
+  /**
+   * When we drop ourselves out of the stream to process raw data, this runs to clear our pending data
+   */
   override fun handlerRemoved(ctx: ChannelHandlerContext) {
-    pendingData.forEach { ReferenceCountUtil.release(it) }
-    pendingData.clear()
-    super.handlerRemoved(ctx)
+    try {
+      pendingData.forEach { ReferenceCountUtil.release(it) }
+      pendingData.clear()
+    } finally {
+      super.handlerRemoved(ctx)
+    }
   }
 
   protected fun handleSocksConnectRequest(ctx: ChannelHandlerContext, channelId: String, msg: T) {
