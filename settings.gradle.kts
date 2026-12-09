@@ -38,31 +38,11 @@ plugins {
 
   // Hotswan Compose Hot-Reloading
   //
-  // com.skydoves.compose.hotswan.interpreter.runtime.InterpreterInternalError: INVOKEDYNAMIC not yet implemented (unknown BSM (java/lang/runtime/SwitchBootstraps.typeSwitch (callsite typeSwitch(Ljava/lang/Object;I)I)); not in the supported set)
-  //   at com.skydoves.compose.hotswan.interpreter.runtime.StackInterpreter.notImplemented(StackInterpreter.kt:3377)
-  //   at com.skydoves.compose.hotswan.interpreter.runtime.StackInterpreter.invokeDynamic(StackInterpreter.kt:2607)
-  //   at com.skydoves.compose.hotswan.interpreter.runtime.StackInterpreter.step(StackInterpreter.kt:1052)
-  //   at com.skydoves.compose.hotswan.interpreter.runtime.StackInterpreter.interpretInner(StackInterpreter.kt:776)
-  //   at com.skydoves.compose.hotswan.interpreter.runtime.StackInterpreter.tryNativeOrInterpret(StackInterpreter.kt:686)
-  //   at com.skydoves.compose.hotswan.interpreter.runtime.StackInterpreter.interpret(StackInterpreter.kt:662)
-  //   at com.skydoves.compose.hotswan.interpreter.runtime.StackInterpreter.invokeStatic(StackInterpreter.kt:2542)
-  //   at com.skydoves.compose.hotswan.interpreter.runtime.StackInterpreter.step(StackInterpreter.kt:1051)
-  //   at com.skydoves.compose.hotswan.interpreter.runtime.StackInterpreter.interpretInner(StackInterpreter.kt:776)
-  //   at com.skydoves.compose.hotswan.interpreter.runtime.StackInterpreter.tryNativeOrInterpret(StackInterpreter.kt:686)
-  //   at com.skydoves.compose.hotswan.interpreter.runtime.StackInterpreter.interpret(StackInterpreter.kt:662)
-  //   at com.skydoves.compose.hotswan.interpreter.runtime.StackInterpreter.invokeStatic(StackInterpreter.kt:2542)
-  //   at com.skydoves.compose.hotswan.interpreter.runtime.StackInterpreter.step(StackInterpreter.kt:1051)
-  //   at com.skydoves.compose.hotswan.interpreter.runtime.StackInterpreter.interpretInner(StackInterpreter.kt:776)
-  //   at com.skydoves.compose.hotswan.interpreter.runtime.StackInterpreter.tryNativeOrInterpret(StackInterpreter.kt:686)
-  //   at com.skydoves.compose.hotswan.interpreter.runtime.StackInterpreter.interpret(StackInterpreter.kt:653)
-  //   at com.skydoves.compose.hotswan.interpreter.runtime.StackInterpreter.lambdaImplDispatcher$lambda$0(StackInterpreter.kt:2651)
-  //   at com.skydoves.compose.hotswan.interpreter.runtime.StackInterpreter$$ExternalSyntheticLambda6.dispatch(D8$$SyntheticClass:0)
-  //   at com.skydoves.compose.hotswan.interpreter.runtime.InterpreterLambda.synthesize$lambda$1(InterpreterLambda.kt:103)
-  //   at com.skydoves.compose.hotswan.interpreter.runtime.InterpreterLambda$$ExternalSyntheticLambda0.invoke(D8$$SyntheticClass:0)
-  //   at java.lang.reflect.Proxy.invoke(Proxy.java:1009)
-  //   at $Proxy16.invoke(Unknown Source)
+  // com.skydoves.compose.hotswan.interpreter.runtime.InterpreterInternalError: INVOKEDYNAMIC not
+  // yet implemented (unknown BSM (java/lang/runtime/SwitchBootstraps.typeSwitch (callsite
+  // typeSwitch(Ljava/lang/Object;I)I)); not in the supported set)
   //
-  // id("com.github.skydoves.compose.hotswan.settings") version "2.4.1" apply isDevelopmentIDE
+  /// id("com.github.skydoves.compose.hotswan.settings") version "2.4.1" apply isDevelopmentIDE
 }
 
 dependencyResolutionManagement {
