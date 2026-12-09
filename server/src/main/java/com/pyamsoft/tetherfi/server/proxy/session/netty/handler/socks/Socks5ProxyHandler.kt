@@ -28,16 +28,18 @@ import com.pyamsoft.tetherfi.core.Timber
 import com.pyamsoft.tetherfi.server.ServerSocketTimeout
 import com.pyamsoft.tetherfi.server.clients.AllowedClients
 import com.pyamsoft.tetherfi.server.clients.BlockedClients
-import com.pyamsoft.tetherfi.server.clients.ClientResolver
 import com.pyamsoft.tetherfi.server.clients.TetherClient
 import com.pyamsoft.tetherfi.server.proxy.session.address
 import com.pyamsoft.tetherfi.server.proxy.session.netty.handler.HandlerFactory
 import com.pyamsoft.tetherfi.server.proxy.session.netty.handler.applyBandwidthLimitFor
 import com.pyamsoft.tetherfi.server.proxy.session.netty.handler.channel.ChannelCreator
+import com.pyamsoft.tetherfi.server.proxy.session.netty.handler.channel.UdpChannelCreators
 import com.pyamsoft.tetherfi.server.proxy.session.netty.handler.dropHandler
 import com.pyamsoft.tetherfi.server.proxy.session.netty.handler.flushAndClose
 import com.pyamsoft.tetherfi.server.proxy.session.netty.handler.runInEventLoop
+import com.pyamsoft.tetherfi.server.proxy.session.netty.handler.socks.udp.UdpAssociation
 import com.pyamsoft.tetherfi.server.proxy.session.netty.handler.socks.udp.UdpRelayHandler
+import com.pyamsoft.tetherfi.server.proxy.session.netty.handler.socks.udp.UdpUpstreamHandler
 import com.pyamsoft.tetherfi.server.proxy.session.port
 import io.netty.channel.Channel
 import io.netty.channel.ChannelHandlerContext
@@ -56,7 +58,6 @@ import io.netty.handler.codec.socksx.v5.Socks5Message
 import io.netty.handler.logging.LogLevel
 import io.netty.handler.logging.LoggingHandler
 import io.netty.util.ReferenceCountUtil
-import io.netty.util.concurrent.Future
 import java.net.InetSocketAddress
 import java.net.SocketAddress
 import kotlinx.coroutines.CoroutineScope
@@ -66,12 +67,11 @@ internal class Socks5ProxyHandler
 internal constructor(
     isDebug: Boolean,
     scope: CoroutineScope,
-    clientResolver: ClientResolver,
     tcpSocketCreator: ChannelCreator,
     serverSocketTimeout: ServerSocketTimeout,
     private val allowedClients: AllowedClients,
     private val blockedClients: BlockedClients,
-    private val udpSocketCreator: ChannelCreator,
+    private val udpSocketCreators: UdpChannelCreators,
     dispatchers: AppDispatchers,
 ) :
     SocksProxyHandler<Socks5CommandRequest>(
@@ -90,7 +90,15 @@ internal constructor(
           scope = scope,
           allowedClients = allowedClients,
           blockedClients = blockedClients,
-          clientResolver = clientResolver,
+          serverSocketTimeout = serverSocketTimeout,
+          dispatchers = dispatchers,
+      )
+
+  private val udpUpstreamHandlerFactory =
+      UdpUpstreamHandler.factory(
+          isDebug = isDebug,
+          scope = scope,
+          blockedClients = blockedClients,
           serverSocketTimeout = serverSocketTimeout,
           dispatchers = dispatchers,
       )
@@ -177,12 +185,25 @@ internal constructor(
 
     scope.launch(context = dispatchers.io) { allowedClients.seen(client) }
 
-    // We MUST listen on all addresses since we share a send-receive socket
-    // Do NOT attempt to later change this `bind` call to take the hostName since it will break
-    // everything :)
+    // Both sockets MUST listen on all addresses: upstream replies arrive on the preferred network's
+    // interface, not the hotspot address the proxy is reached on.
     Timber.d { "(${channelId}) $tag Register UDP for TCP control $tcpControlAddress" }
+    val eventLoop = ctx.channel().eventLoop()
+
+    val upstreamControl =
+        udpSocketCreators.upstream.bind(eventLoop) { ch ->
+          val pipeline = ch.pipeline()
+
+          if (isDebug) {
+            pipeline.addFirst(LoggingHandler(LogLevel.DEBUG))
+          }
+
+          // Read from the REMOTE and send back to the CLIENT
+          pipeline.addLast(udpUpstreamHandlerFactory.create(Unit))
+        }
+
     val udpControl =
-        udpSocketCreator.bind(ctx.channel().eventLoop()) { ch ->
+        udpSocketCreators.client.bind(eventLoop) { ch ->
           val pipeline = ch.pipeline()
 
           if (isDebug) {
@@ -192,20 +213,30 @@ internal constructor(
           // Bandwidth limiter
           pipeline.applyBandwidthLimitFor(client)
 
-          // Read from the REMOTE and send back to the PROXY
+          // Read from the CLIENT and send out the upstream
           pipeline.addLast(udpRelayHandlerFactory.create(Unit))
         }
 
     val udpRelay = udpControl.channel()
+    val udpUpstream = upstreamControl.channel()
 
-    // When this socket closes, close the outbound
+    // When any socket of the association closes, close the others
     serverChannel.closeFuture().addListener { udpRelay.flushAndClose() }
-    udpRelay.closeFuture().addListener { serverChannel.flushAndClose() }
+    udpRelay.closeFuture().addListener {
+      serverChannel.flushAndClose()
+      udpUpstream.flushAndClose()
+    }
+    udpUpstream.closeFuture().addListener { udpRelay.flushAndClose() }
 
-    UdpRelayHandler.applyChannelAttributes(
-        channel = udpRelay,
-        tcpControlAddress = tcpControlAddress,
-    )
+    val udpAssoc =
+        UdpAssociation(
+            client = client,
+            tcpControlAddress = tcpControlAddress,
+            clientChannel = udpRelay,
+            upstreamChannel = udpUpstream,
+        )
+
+    udpAssoc.attach()
 
     // Retain a copy through listener connection
     val retained = ReferenceCountUtil.retain(msg)
@@ -213,28 +244,29 @@ internal constructor(
     // Release original message
     ReferenceCountUtil.release(msg)
 
-    udpControl.addListener { future ->
-      // The outbound channel is open, move back to the receive side context and adjust the
-      // pipeline.
-      try {
-        ctx.executor().runInEventLoop {
-          handleSocks5UDPAssocRelay(
-              ctx = ctx,
-              channelId = channelId,
-              tag = tag,
-              future = future,
-              serverAddress = serverAddress,
-              boundAddress = boundAddress,
-              udpRelay = udpRelay,
-              retained = retained,
-          )
-        }
-      } catch (@LintIgnoreTooGenericExceptionCaught e: Throwable) {
-        Timber.e(e) { "(${channelId}) Unable to execute SOCKS UDP_ASSOC relay" }
+    udpControl.addListener { relayFuture ->
+      upstreamControl.addListener { upstreamFuture ->
+        // Both sockets are bound, move back to the receive side context and adjust the pipeline.
+        try {
+          ctx.executor().runInEventLoop {
+            handleSocks5UDPAssocRelay(
+                ctx = ctx,
+                channelId = channelId,
+                tag = tag,
+                bindFailure = relayFuture.cause() ?: upstreamFuture.cause(),
+                serverAddress = serverAddress,
+                boundAddress = boundAddress,
+                udpRelay = udpRelay,
+                retained = retained,
+            )
+          }
+        } catch (@LintIgnoreTooGenericExceptionCaught e: Throwable) {
+          Timber.e(e) { "(${channelId}) Unable to execute SOCKS UDP_ASSOC relay" }
 
-        // Just release, the ctx is dead
-        ReferenceCountUtil.release(retained)
-        udpRelay.flushAndClose()
+          // Just release, the ctx is dead
+          ReferenceCountUtil.release(retained)
+          udpRelay.flushAndClose()
+        }
       }
     }
   }
@@ -243,14 +275,14 @@ internal constructor(
       ctx: ChannelHandlerContext,
       channelId: String,
       tag: String,
-      future: Future<in Void>,
+      bindFailure: Throwable?,
       serverAddress: InetSocketAddress,
       boundAddress: SocketAddress,
       udpRelay: Channel,
       retained: Socks5CommandRequest,
   ) {
-    if (!future.isSuccess) {
-      Timber.e(future.cause()) { "($channelId) DROP $tag proxied outbound failed" }
+    if (bindFailure != null) {
+      Timber.e(bindFailure) { "($channelId) DROP $tag proxied outbound failed" }
       sendFailureAndClose(ctx, retained)
       return
     }
@@ -437,20 +469,18 @@ internal constructor(
         scope: CoroutineScope,
         allowedClients: AllowedClients,
         blockedClients: BlockedClients,
-        clientResolver: ClientResolver,
         tcpSocketCreator: ChannelCreator,
         serverSocketTimeout: ServerSocketTimeout,
         dispatchers: AppDispatchers,
-    ): HandlerFactory<ChannelCreator> {
-      return { udpSocketCreator ->
+    ): HandlerFactory<UdpChannelCreators> {
+      return { udpSocketCreators ->
         Socks5ProxyHandler(
             isDebug = isDebug,
             scope = scope,
             allowedClients = allowedClients,
             blockedClients = blockedClients,
-            clientResolver = clientResolver,
             tcpSocketCreator = tcpSocketCreator,
-            udpSocketCreator = udpSocketCreator,
+            udpSocketCreators = udpSocketCreators,
             serverSocketTimeout = serverSocketTimeout,
             dispatchers = dispatchers,
         )

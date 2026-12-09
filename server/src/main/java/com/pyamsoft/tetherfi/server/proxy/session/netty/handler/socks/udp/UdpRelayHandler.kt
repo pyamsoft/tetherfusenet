@@ -49,7 +49,6 @@ private constructor(
     serverSocketTimeout: ServerSocketTimeout,
     private val allowedClients: AllowedClients,
     private val blockedClients: BlockedClients,
-    private val clientResolver: ClientResolver,
     dispatchers: AppDispatchers,
 ) :
     ProxyHandler(
@@ -58,9 +57,6 @@ private constructor(
         dispatchers = dispatchers,
         serverSocketTimeout = serverSocketTimeout,
     ) {
-
-  private val bytesInbound = AtomicInteger(0)
-  private val bytesOutbound = AtomicInteger(0)
 
   private var byteCountJob: Job? = null
 
@@ -71,15 +67,6 @@ private constructor(
       )
 
   @CheckResult
-  private fun getBackToClientAddress(ctx: ChannelHandlerContext): InetSocketAddress? {
-    return ctx.channel().attr(BACK_TO_CLIENT_ADDRESS).get()
-  }
-
-  private fun setBackToClientAddress(ctx: ChannelHandlerContext, address: InetSocketAddress) {
-    return ctx.channel().attr(BACK_TO_CLIENT_ADDRESS).set(address)
-  }
-
-  @CheckResult
   private fun getChannelTag(ctx: ChannelHandlerContext): String? {
     return ctx.channel().attr(TAG).get()
   }
@@ -88,16 +75,11 @@ private constructor(
     ctx.channel().attr(TAG).set(tag)
   }
 
-  @CheckResult
-  private fun getTcpControlAddress(ctx: ChannelHandlerContext): InetSocketAddress? {
-    return ctx.channel().attr(TCP_CONTROL_ADDRESS).get()
-  }
-
-  private fun unwrapUdpResponse(
+  private fun unwrapUdpRequest(
       ctx: ChannelHandlerContext,
       channelId: String,
       msg: DatagramPacket,
-      sender: InetSocketAddress,
+      association: UdpAssociation,
   ) {
     UDP.unwrap(
         channelId = channelId,
@@ -112,7 +94,7 @@ private constructor(
               port = port,
               onFailed = { sendErrorAndClose(ctx, it) },
               onReady = { data, destination ->
-                sendUdpToInternet(ctx, channelId, data, destination, sender)
+                sendUdpToInternet(ctx, channelId, data, destination, association)
               },
           )
         },
@@ -124,7 +106,7 @@ private constructor(
       channelId: String,
       retainedData: ByteBuf,
       destination: InetSocketAddress,
-      sender: InetSocketAddress,
+      association: UdpAssociation,
   ) {
     if (isBlockedLocalAddress(destination.address)) {
       Timber.w { "($channelId) DROP: Blocked local address: $destination" }
@@ -138,23 +120,20 @@ private constructor(
     setChannelTag(ctx, tag)
     setChannelId(tag)
 
-    val client = resolveTetherClient(ctx, sender)
-
     // If the client is blocked we do not process any input
-    if (blockedClients.isBlocked(client)) {
-      Timber.w { "($channelId) DROP: client was blocked: $client" }
+    if (blockedClients.isBlocked(association.client)) {
+      Timber.w { "($channelId) DROP: client was blocked: ${association.client}" }
       sendErrorAndClose(ctx, retainedData)
       return
     }
 
-    // Grab the amount BEFORE the data buffer is released
-    val amountMoved = retainedData.readableBytes()
-
     // This is from Proxy out to Internet
-    bytesOutbound.addAndGet(amountMoved)
+    association.addBytesOutbound(retainedData.readableBytes())
 
     // Write here claims the msg
-    ctx.writeAndFlush(DatagramPacket(retainedData, destination)).closeOnWriteFailure(ctx)
+    association
+        .writeAndFlushUpstream(DatagramPacket(retainedData, destination))
+        .closeOnWriteFailure(ctx)
   }
 
   private fun ensureChannelTag(ctx: ChannelHandlerContext) {
@@ -169,31 +148,16 @@ private constructor(
     }
   }
 
-  @CheckResult
-  private fun resolveTetherClient(
-      ctx: ChannelHandlerContext,
-      clientAddress: InetSocketAddress,
-  ): TetherClient =
-      getTetherClient(ctx).let { maybeClient ->
-        if (maybeClient == null) {
-          val newClient = clientResolver.ensure(clientAddress)
-          // And set the TetherClient ATTR so we can yank it back later
-          applyChannelAttributes(channel = ctx.channel(), client = newClient)
-          return@let newClient
-        }
+  private fun produceByteReport(association: UdpAssociation) {
+    val inboundCount = association.resetBytesInbound()
+    val outboundCount = association.resetBytesOutbound()
 
-        return@let maybeClient
-      }
-
-  private fun produceByteReport(client: TetherClient) {
-    val inboundCount = bytesInbound.getAndSet(0)
-    val outboundCount = bytesOutbound.getAndSet(0)
     if (inboundCount > 0 || outboundCount > 0) {
-      allowedClients.seen(client)
+      allowedClients.seen(association.client)
     }
 
     allowedClients.reportTransfer(
-        client = client,
+        client = association.client,
         report =
             ByteTransferReport(
                 // TODO can we avoid the cast to long
@@ -203,83 +167,10 @@ private constructor(
     )
   }
 
-  private fun handleUdpToInternetMessage(
-      ctx: ChannelHandlerContext,
-      msg: DatagramPacket,
-      channelId: String,
-      sender: InetSocketAddress,
-      tcpControlClient: InetSocketAddress,
-  ) {
-    setBackToClientAddress(ctx, sender)
-
-    // Validate that the IP ADDRESS of the client and sender are the same
-    if (tcpControlClient.address != sender.address) {
-      Timber.w {
-        "(${channelId}) DROP: Sender did not match expected=${tcpControlClient.address} sender=${sender.address}"
-      }
-      sendErrorAndClose(ctx, msg)
-      return
-    }
-
-    unwrapUdpResponse(ctx, channelId, msg, sender)
-  }
-
-  private fun handleUdpFromInternetMessage(
-      ctx: ChannelHandlerContext,
-      msg: DatagramPacket,
-      channelId: String,
-      sender: InetSocketAddress,
-      backToClient: InetSocketAddress,
-      tcpControlClient: InetSocketAddress,
-  ) {
-    // This is from the remote server
-    // but this packet should NEVER be from our TCP control socket
-    // so if it is, drop it
-    if (sender.address == tcpControlClient.address) {
-      Timber.w {
-        "(${channelId}) DROP: Spoof packet received? Claim from ${sender.address} in internet-response path"
-      }
-      sendErrorAndClose(ctx, msg)
-      return
-    }
-
-    val client = resolveTetherClient(ctx, backToClient)
-
-    // If the client is blocked we do not process any input
-    if (blockedClients.isBlocked(client)) {
-      Timber.w { "($channelId) DROP: client was blocked: $client" }
-      sendErrorAndClose(ctx, msg)
-      return
-    }
-
-    // This copies the bytes out of the retained content
-    // Msg creation point, response.refCount = 1
-    val response =
-        UDP.wrap(
-            alloc = ctx.alloc(),
-            sender = sender,
-            content = msg.content(),
-        )
-
-    // At this point, the original message content is copied into response
-    // we can free the original message
-    ReferenceCountUtil.release(msg)
-
-    // Grab the amount BEFORE the data buffer is released
-    val amountMoved = response.readableBytes()
-
-    // This is from Internet back to Proxy
-    bytesInbound.addAndGet(amountMoved)
-
-    // Write here claims the msg
-    ctx.writeAndFlush(DatagramPacket(response, backToClient)).closeOnWriteFailure(ctx)
-  }
-
   private fun handleUdpMessage(ctx: ChannelHandlerContext, msg: DatagramPacket, channelId: String) {
-    val serverChannel = ctx.channel()
-    val serverAddress = serverChannel.localAddress().cast<InetSocketAddress>()
-    if (serverAddress == null) {
-      Timber.w { "(${channelId}) DROP: No server address" }
+    val association = UdpAssociation.from(ctx.channel())
+    if (association == null) {
+      Timber.w { "(${channelId}) DROP: No association for relay packet" }
       sendErrorAndClose(ctx, msg)
       return
     }
@@ -291,22 +182,19 @@ private constructor(
       return
     }
 
-    val tcpControlClient = getTcpControlAddress(ctx)
-    if (tcpControlClient == null) {
-      Timber.w { "(${channelId}) DROP: No TCP control client for destination: $sender" }
+    // Validate that the IP ADDRESS of the client and sender are the same
+    val tcpControlClient = association.controlAddress()
+    if (tcpControlClient != sender.address) {
+      Timber.w {
+        "(${channelId}) DROP: Sender did not match expected=$tcpControlClient sender=${sender.address}"
+      }
       sendErrorAndClose(ctx, msg)
       return
     }
 
-    val backToClient = getBackToClientAddress(ctx)
-    if (backToClient == null || sender == backToClient) {
-      // We had no client so this traffic is our client sending -> destination
-      // Or this is continuing traffic from the same sender
-      handleUdpToInternetMessage(ctx, msg, channelId, sender, tcpControlClient)
-    } else {
-      // From internet back to us
-      handleUdpFromInternetMessage(ctx, msg, channelId, sender, backToClient, tcpControlClient)
-    }
+    association.assignBackToClientAddress(sender)
+
+    unwrapUdpRequest(ctx, channelId, msg, association)
   }
 
   override fun onCloseChannels(ctx: ChannelHandlerContext) {
@@ -315,25 +203,21 @@ private constructor(
     byteCountJob = null
 
     // One last report before we close
-    getTetherClient(ctx)?.also { produceByteReport(it) }
+    UdpAssociation.from(ctx.channel())?.also { assoc ->
+      produceByteReport(assoc)
+
+      assoc.detachFrom(ctx)
+    }
 
     // Clear the queue, we are done
     destinationQueue.clear()
 
-    ctx.channel().apply {
-      attr(TAG).set(null)
-      attr(TCP_CONTROL_ADDRESS).set(null)
-      attr(BACK_TO_CLIENT_ADDRESS).set(null)
-    }
+    ctx.channel().attr(TAG).set(null)
 
     ctx.flushAndClose()
   }
 
   override fun onChannelActive(ctx: ChannelHandlerContext) {
-    // Just in case we don't actually have the client or direction yet
-    // resolve in the loop
-    var client = getTetherClient(ctx)
-
     byteCountJob?.cancel()
     byteCountJob =
         scope.launch(context = dispatchers.io) {
@@ -341,12 +225,8 @@ private constructor(
             // Don't report too often
             delay(10.seconds)
 
-            if (client == null) {
-              // No need to go through the resolver path, just yank the attr if it exists
-              client = getTetherClient(ctx)
-            }
-
-            client?.also { produceByteReport(it) }
+            // The association is attached right after bind, which can be after activation
+            UdpAssociation.from(ctx.channel())?.also { produceByteReport(it) }
           }
         }
   }
@@ -380,21 +260,12 @@ private constructor(
         AttributeKey.newInstance("${UdpRelayHandler::class.simpleName}-ID")
 
     @JvmStatic
-    private val BACK_TO_CLIENT_ADDRESS: AttributeKey<InetSocketAddress> =
-        AttributeKey.newInstance("${UdpRelayHandler::class.simpleName}-BACK_TO_CLIENT_ADDRESS")
-
-    @JvmStatic
-    private val TCP_CONTROL_ADDRESS: AttributeKey<InetSocketAddress> =
-        AttributeKey.newInstance("${UdpRelayHandler::class.simpleName}-TCP_CONTROL_ADDRESS")
-
-    @JvmStatic
     @CheckResult
     fun factory(
         isDebug: Boolean,
         scope: CoroutineScope,
         allowedClients: AllowedClients,
         blockedClients: BlockedClients,
-        clientResolver: ClientResolver,
         serverSocketTimeout: ServerSocketTimeout,
         dispatchers: AppDispatchers,
     ): HandlerFactory<Unit> {
@@ -404,18 +275,10 @@ private constructor(
             scope = scope,
             allowedClients = allowedClients,
             blockedClients = blockedClients,
-            clientResolver = clientResolver,
             serverSocketTimeout = serverSocketTimeout,
             dispatchers = dispatchers,
         )
       }
-    }
-
-    fun applyChannelAttributes(
-        channel: Channel,
-        tcpControlAddress: InetSocketAddress,
-    ) {
-      channel.apply { attr(TCP_CONTROL_ADDRESS).set(tcpControlAddress) }
     }
   }
 }

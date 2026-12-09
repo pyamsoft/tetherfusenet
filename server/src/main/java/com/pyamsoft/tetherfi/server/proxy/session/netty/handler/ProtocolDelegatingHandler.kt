@@ -87,7 +87,6 @@ private constructor(
           scope = scope,
           allowedClients = allowedClients,
           blockedClients = blockedClients,
-          clientResolver = clientResolver,
           tcpSocketCreator = tcpSocketCreator,
           serverSocketTimeout = serverSocketTimeout,
           dispatchers = dispatchers,
