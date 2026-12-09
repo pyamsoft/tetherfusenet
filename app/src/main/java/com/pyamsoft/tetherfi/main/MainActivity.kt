@@ -31,7 +31,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.pyamsoft.pydroid.arch.SaveStateDisposableEffect
 import com.pyamsoft.pydroid.bus.EventBus
-import com.pyamsoft.pydroid.core.LintIgnoreMaxLineLength
 import com.pyamsoft.pydroid.core.LintIgnoreTooGenericExceptionCaught
 import com.pyamsoft.pydroid.core.requireNotNull
 import com.pyamsoft.pydroid.ui.app.PYDroidActivityDelegate
@@ -53,9 +52,9 @@ import com.pyamsoft.tetherfi.tile.StopProxyTileService
 import com.pyamsoft.tetherfi.tile.ToggleProxyTileService
 import com.pyamsoft.tetherfi.ui.InstallPYDroidExtras
 import com.pyamsoft.tetherfi.ui.LANDSCAPE_MAX_WIDTH
-import javax.inject.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
 class MainActivity : ComponentActivity() {
 
@@ -84,17 +83,10 @@ class MainActivity : ComponentActivity() {
                   override val applicationIcon = R.mipmap.ic_launcher
 
                   override val changelog = buildChangeLog {
-                    bugfix("Fix socket performance over consuming memory in some cases")
-                    bugfix(
-                        "Fix UDP packets sometimes getting lost when large amounts of data are sent",
-                    )
-                    bugfix("Fix blocked connections being unable to be toggled in some cases")
-                    change("Visual update to the in-app navigation experience.")
-
-                    feature(
-                        @LintIgnoreMaxLineLength
-                        "Separate Intent actions for toggling, forcing on, and forcing off the hotspot (for Automations)",
-                    )
+                    bugfix("Fix paths with : characters in them failing")
+                    bugfix("Fix wrong HTTP host being sent in some cases")
+                    bugfix("Fix SOCKS dropping the start of certain async connections")
+                    bugfix("Fix IPv6 addresses not being sent in the HOST header correctly")
                   }
                 },
         )
