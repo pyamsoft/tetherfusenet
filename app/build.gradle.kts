@@ -42,8 +42,8 @@ android {
   defaultConfig {
     applicationId = "com.pyamsoft.tetherfi"
 
-    versionCode = 78
-    versionName = "20261120-2"
+    versionCode = 79
+    versionName = "20261209-1"
 
     minSdk = libs.versions.minSdk.get().toInt()
     targetSdk = libs.versions.targetSdk.get().toInt()
