@@ -33,6 +33,7 @@ import com.pyamsoft.tetherfi.server.proxy.session.netty.handler.channel.ChannelC
 import com.pyamsoft.tetherfi.server.proxy.session.netty.handler.dropHandler
 import com.pyamsoft.tetherfi.server.proxy.session.netty.handler.flushAndClose
 import com.pyamsoft.tetherfi.server.proxy.session.netty.handler.runInEventLoop
+import io.netty.buffer.ByteBuf
 import io.netty.channel.Channel
 import io.netty.channel.ChannelHandlerContext
 import io.netty.channel.ChannelPipeline
@@ -73,6 +74,23 @@ internal constructor(
           serverSocketTimeout = serverSocketTimeout,
           dispatchers = dispatchers,
       )
+
+  private val pendingData = mutableListOf<ByteBuf>()
+
+  protected fun handleNonSocksMessage(ctx: ChannelHandlerContext, channelId: String, msg: Any) {
+    if (msg is ByteBuf) {
+      pendingData.add(msg)
+    } else {
+      Timber.w { "($channelId) Unknown Message: $msg" }
+      ctx.fireChannelRead(msg)
+    }
+  }
+
+  override fun handlerRemoved(ctx: ChannelHandlerContext) {
+    pendingData.forEach { ReferenceCountUtil.release(it) }
+    pendingData.clear()
+    super.handlerRemoved(ctx)
+  }
 
   protected fun handleSocksConnectRequest(ctx: ChannelHandlerContext, channelId: String, msg: T) {
     if (!isConnectMessageType(msg)) {
@@ -149,6 +167,9 @@ internal constructor(
     }
 
     scope.launch(context = dispatchers.io) { allowedClients.seen(client) }
+
+    // Bound the pending data queue while the outbound connects
+    serverChannel.config().isAutoRead = false
 
     val connectSocket =
         tcpSocketCreator.connect(
@@ -246,29 +267,40 @@ internal constructor(
 
     // Tell proxy we've established connection
     // This will consume the retained message
-    publishConnectSuccess(ctx, tag, channelId, retained, outbound)
+    if (!publishConnectSuccess(ctx, tag, channelId, retained, outbound)) {
+      return
+    }
 
     // Drop down to raw TCP
     val pipeline = ctx.pipeline()
 
-    dropSocksHandlers(pipeline)
+    // Add a relay for the internet outbound
+    pipeline.addLast(relayHandlerFactory.create(Unit))
+
+    // Data the client sent before the outbound was ready goes to the relay
+    pendingData.forEach { ctx.fireChannelRead(it) }
+    pendingData.clear()
+    ctx.fireChannelReadComplete()
 
     // Remove our own handler
     pipeline.dropHandler(this::class)
 
-    // Add a relay for the internet outbound
-    pipeline.addLast(relayHandlerFactory.create(Unit))
+    // Any undecoded bytes left in the SOCKS decoders are passed on to the relay
+    dropSocksHandlers(pipeline)
+
+    serverChannel.config().isAutoRead = true
   }
 
   @CheckResult protected abstract fun isConnectMessageType(msg: T): Boolean
 
+  @CheckResult
   protected abstract fun publishConnectSuccess(
       ctx: ChannelHandlerContext,
       tag: String,
       channelId: String,
       msg: T,
       outbound: Channel,
-  )
+  ): Boolean
 
   protected abstract fun dropSocksHandlers(pipeline: ChannelPipeline)
 

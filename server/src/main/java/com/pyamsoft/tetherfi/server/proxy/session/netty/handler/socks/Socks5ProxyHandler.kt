@@ -345,19 +345,19 @@ internal constructor(
       channelId: String,
       msg: Socks5CommandRequest,
       outbound: Channel,
-  ) {
+  ): Boolean {
     val remote = outbound.localAddress()
     if (remote == null) {
       Timber.w { "($channelId) DROP $tag remote==null" }
       sendFailureAndClose(ctx, msg)
-      return
+      return false
     }
 
     val remoteAddress = remote.cast<InetSocketAddress>()
     if (remoteAddress == null) {
       Timber.w { "($channelId) DROP $tag remoteAddress is not InetSocketAddress" }
       sendFailureAndClose(ctx, msg)
-      return
+      return false
     }
 
     // Release the original message
@@ -372,6 +372,8 @@ internal constructor(
             remote.port,
         ),
     )
+
+    return true
   }
 
   override fun sendErrorAndClose(ctx: ChannelHandlerContext, msg: Any) {
@@ -422,8 +424,7 @@ internal constructor(
         }
       }
     } else {
-      Timber.w { "($channelId) Unknown Message: $msg" }
-      super.channelRead(ctx, msg)
+      handleNonSocksMessage(ctx, channelId, msg)
     }
   }
 

@@ -106,26 +106,26 @@ internal constructor(
       channelId: String,
       msg: Socks4CommandRequest,
       outbound: Channel,
-  ) {
+  ): Boolean {
     val remote = outbound.localAddress()
     if (remote == null) {
       Timber.w { "(${channelId}) DROP $tag outbound remote==null" }
       sendFailureAndClose(ctx, msg)
-      return
+      return false
     }
 
     val remoteAddr = remote.cast<InetSocketAddress>()
     if (remoteAddr == null) {
       Timber.w { "($channelId) DROP $tag outbound remote is not InetSocketAddress" }
       sendFailureAndClose(ctx, msg)
-      return
+      return false
     }
 
     // Address MUST be IPv4
     if (!isIPv4Address(remoteAddr)) {
       Timber.w { "($channelId) DROP $tag outbound remote.address is not IPv4" }
       sendFailureAndClose(ctx, msg)
-      return
+      return false
     }
 
     // Release the original message
@@ -139,6 +139,8 @@ internal constructor(
             remote.port,
         ),
     )
+
+    return true
   }
 
   override fun sendFailureAndClose(ctx: ChannelHandlerContext, msg: Socks4CommandRequest) {
@@ -189,8 +191,7 @@ internal constructor(
         sendErrorAndClose(ctx, msg)
       }
     } else {
-      Timber.w { "(${channelId}) Unknown Message: $msg" }
-      super.channelRead(ctx, msg)
+      handleNonSocksMessage(ctx, channelId, msg)
     }
   }
 

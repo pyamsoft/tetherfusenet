@@ -194,6 +194,10 @@ internal object TestSetup {
           override fun isBlocked(client: TetherClient): Boolean {
             return false
           }
+
+          override fun isBlockedVisual(client: TetherClient): Boolean {
+            return false
+          }
         }
 
     val resolver =
@@ -275,6 +279,10 @@ internal object TestSetup {
           }
 
           override fun isBlocked(client: TetherClient): Boolean {
+            return false
+          }
+
+          override fun isBlockedVisual(client: TetherClient): Boolean {
             return false
           }
         }
