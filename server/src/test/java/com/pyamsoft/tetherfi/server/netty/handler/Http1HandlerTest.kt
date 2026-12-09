@@ -94,6 +94,7 @@ class Http1HandlerTest {
       expectedHost: String,
       expectedPort: Int,
       expectedPath: String,
+      expectedHostHeader: String? = null,
   ) {
     withLogging {
       var capturedHost: String? = null
@@ -143,6 +144,9 @@ class Http1HandlerTest {
       assertEquals(expectedHost, capturedHost)
       assertEquals(expectedPort, capturedPort)
       assertEquals(expectedPath, req.uri())
+      if (expectedHostHeader != null) {
+        assertEquals(expectedHostHeader, req.headers().get(HttpHeaderNames.HOST))
+      }
     }
   }
 
@@ -286,6 +290,69 @@ class Http1HandlerTest {
         expectedHost = "192.168.5.67",
         expectedPort = 8123,
         expectedPath = "/this/here.json?query=string",
+    )
+  }
+
+  @Test
+  fun `test HTTP1 forward keeps colons in the path out of the port`(): Unit = runHttp1Test {
+    assertForwardedTo(
+        uri = "http://192.168.1.22/a:1/b",
+        expectedHost = "192.168.1.22",
+        expectedPort = 80,
+        expectedPath = "/a:1/b",
+    )
+  }
+
+  @Test
+  fun `test HTTP1 forward keeps colons in the query`(): Unit = runHttp1Test {
+    assertForwardedTo(
+        uri = "http://192.168.1.23:8080/time?t=10:30",
+        expectedHost = "192.168.1.23",
+        expectedPort = 8080,
+        expectedPath = "/time?t=10:30",
+    )
+  }
+
+  @Test
+  fun `test HTTP1 forward query without path`(): Unit = runHttp1Test {
+    assertForwardedTo(
+        uri = "http://192.168.1.24?a=b:c",
+        expectedHost = "192.168.1.24",
+        expectedPort = 80,
+        expectedPath = "/?a=b:c",
+    )
+  }
+
+  @Test
+  fun `test HTTP1 forward Host header omits default port`(): Unit = runHttp1Test {
+    assertForwardedTo(
+        uri = "http://192.168.1.25/",
+        expectedHost = "192.168.1.25",
+        expectedPort = 80,
+        expectedPath = "/",
+        expectedHostHeader = "192.168.1.25",
+    )
+  }
+
+  @Test
+  fun `test HTTP1 forward Host header keeps explicit port`(): Unit = runHttp1Test {
+    assertForwardedTo(
+        uri = "http://192.168.1.26:8096/hello",
+        expectedHost = "192.168.1.26",
+        expectedPort = 8096,
+        expectedPath = "/hello",
+        expectedHostHeader = "192.168.1.26:8096",
+    )
+  }
+
+  @Test
+  fun `test HTTP1 forward Host header brackets IPv6`(): Unit = runHttp1Test {
+    assertForwardedTo(
+        uri = "http://[fd00::1]:8080/x",
+        expectedHost = "fd00::1",
+        expectedPort = 8080,
+        expectedPath = "/x",
+        expectedHostHeader = "[fd00::1]:8080",
     )
   }
 }

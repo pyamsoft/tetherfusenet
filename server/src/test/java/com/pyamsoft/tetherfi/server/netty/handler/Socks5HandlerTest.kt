@@ -24,6 +24,8 @@ import com.pyamsoft.tetherfi.server.proxy.session.address
 import com.pyamsoft.tetherfi.server.proxy.session.netty.handler.socks.Socks5ProxyHandler
 import com.pyamsoft.tetherfi.server.proxy.session.port
 import com.pyamsoft.tetherfi.server.runBlockingWithDelays
+import io.netty.buffer.ByteBuf
+import io.netty.buffer.Unpooled
 import io.netty.channel.Channel
 import io.netty.channel.ChannelInboundHandler
 import io.netty.handler.codec.socksx.v5.DefaultSocks5CommandRequest
@@ -32,6 +34,8 @@ import io.netty.handler.codec.socksx.v5.Socks5CommandResponse
 import io.netty.handler.codec.socksx.v5.Socks5CommandStatus
 import io.netty.handler.codec.socksx.v5.Socks5CommandType
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertNotNull
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CompletableDeferred
@@ -157,6 +161,49 @@ class Socks5HandlerTest {
           } finally {
             relay.close().sync()
           }
+        }
+      }
+
+  @Test
+  fun `test SOCKS5 holds client data while the outbound connects`(): Unit =
+      runBlockingWithDelays {
+        withLogging {
+          val context =
+              TestSetup.withHandler(
+                  scope = this,
+                  isHttpEnabled = false,
+                  isSocksEnabled = true,
+                  factory = { this@runBlockingWithDelays.socks5HandlerFactory(it) },
+                  dispatchers = AppDispatchers.create(),
+              )
+
+          val channel = context.channel
+          Socks5ProxyHandler.applyChannelAttributes(
+              channel = channel,
+              client = context.resolver.ensure(channel.remoteAddress().address),
+          )
+
+          val req =
+              DefaultSocks5CommandRequest(
+                  Socks5CommandType.CONNECT,
+                  Socks5AddressType.IPv4,
+                  "192.168.0.1",
+                  43210,
+              )
+
+          val earlyData: ByteBuf = Unpooled.copiedBuffer(byteArrayOf(1, 2, 3))
+
+          channel.apply {
+            writeInbound(req)
+            writeInbound(earlyData)
+            flushInbound()
+            runPendingTasks()
+            checkException()
+          }
+
+          assertFalse(channel.config().isAutoRead)
+          assertEquals(1, earlyData.refCnt())
+          assertNull(channel.readInbound<Any>())
         }
       }
 }
