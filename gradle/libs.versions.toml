@@ -22,7 +22,7 @@ timber = "5.0.1"
 
 
 qrCode = "4.5.0"
-netty = "4.2.21.Final"
+netty = "4.2.22.Final"
 # Silence SLF4J logging warnings
 slf4j = "2.0.20"
 
@@ -43,7 +43,7 @@ dagger = "2.61"
 ksp = "2.3.15"
 
 # Images
-coil = "3.6.3"
+coil = "3.7.0"
 
 # Developer Tools
 ktfmt = "0.65.1"
