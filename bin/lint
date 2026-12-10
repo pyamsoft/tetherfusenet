@@ -142,7 +142,7 @@ _run_detekt() {
     --parallel \
     --excludes '**/node_modules/**,**/build/**,**/gradle/**,**/worktrees/**' \
     --input "${_inputs}"
-  return 0
+  return "$?"
 }
 
 main() {
