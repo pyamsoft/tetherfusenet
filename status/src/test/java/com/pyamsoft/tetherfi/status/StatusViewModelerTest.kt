@@ -23,15 +23,15 @@ import com.pyamsoft.tetherfi.server.ServerNetworkBand
 import com.pyamsoft.tetherfi.server.WifiPreferences
 import com.pyamsoft.tetherfi.server.broadcast.BroadcastType
 import com.pyamsoft.tetherfi.server.network.PreferredNetwork
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 private class FakeExpertPreferences : ExpertPreferences {
   val broadcastTypeCalls = mutableListOf<BroadcastType>()
@@ -142,8 +142,8 @@ class StatusViewModelerTest {
 
     // Custom WiFi Direct config is unavailable tests
     // TODO(Peter): Run this under robolectric for SDK split testing
-    assertEquals("", state.ssid.value)
-    assertEquals("", state.password.value)
+    assertEquals("", state.ssid.text)
+    assertEquals("", state.password.text)
     assertNull(state.band.value)
   }
 
@@ -194,7 +194,7 @@ class StatusViewModelerTest {
 
     viewModeler.handleSsidChanged("NewSsid")
 
-    assertEquals("NewSsid", state.ssid.value)
+    assertEquals("NewSsid", state.ssid.text)
     assertEquals(listOf("NewSsid"), wifiPreferences.setSsidCalls)
   }
 
@@ -212,7 +212,7 @@ class StatusViewModelerTest {
 
     viewModeler.handlePasswordChanged("NewPassword")
 
-    assertEquals("NewPassword", state.password.value)
+    assertEquals("NewPassword", state.password.text)
     assertEquals(listOf("NewPassword"), wifiPreferences.setPasswordCalls)
   }
 
