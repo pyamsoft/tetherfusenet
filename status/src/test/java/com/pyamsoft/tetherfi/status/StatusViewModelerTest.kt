@@ -181,12 +181,10 @@ class StatusViewModelerTest {
   }
 
   @Test
-  fun `handleSsidChanged updates state and writes through to preferences`() {
-    val state = MutableStatusViewState()
+  fun `handleSsidChanged writes through to preferences`() {
     val wifiPreferences = FakeWifiPreferences()
     val viewModeler =
         newViewModeler(
-            state = state,
             wifiPreferences = wifiPreferences,
             // TODO(Peter): Do we need test dispatchers?
             dispatchers = AppDispatchers.create(),
@@ -194,17 +192,14 @@ class StatusViewModelerTest {
 
     viewModeler.handleSsidChanged("NewSsid")
 
-    assertEquals("NewSsid", state.ssid.text)
     assertEquals(listOf("NewSsid"), wifiPreferences.setSsidCalls)
   }
 
   @Test
-  fun `handlePasswordChanged updates state and writes through to preferences`() {
-    val state = MutableStatusViewState()
+  fun `handlePasswordChanged writes through to preferences`() {
     val wifiPreferences = FakeWifiPreferences()
     val viewModeler =
         newViewModeler(
-            state = state,
             wifiPreferences = wifiPreferences,
             // TODO(Peter): Do we need test dispatchers?
             dispatchers = AppDispatchers.create(),
@@ -212,7 +207,6 @@ class StatusViewModelerTest {
 
     viewModeler.handlePasswordChanged("NewPassword")
 
-    assertEquals("NewPassword", state.password.text)
     assertEquals(listOf("NewPassword"), wifiPreferences.setPasswordCalls)
   }
 
