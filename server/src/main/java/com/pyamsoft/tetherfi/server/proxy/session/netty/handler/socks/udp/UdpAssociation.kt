@@ -17,6 +17,7 @@
 package com.pyamsoft.tetherfi.server.proxy.session.netty.handler.socks.udp
 
 import androidx.annotation.CheckResult
+import com.pyamsoft.pydroid.core.LintIgnoreTooManyFunctions
 import com.pyamsoft.tetherfi.server.clients.TetherClient
 import io.netty.channel.Channel
 import io.netty.channel.ChannelFuture
@@ -28,6 +29,7 @@ import java.net.InetSocketAddress
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 
+@LintIgnoreTooManyFunctions
 internal class UdpAssociation
 internal constructor(
     private val tcpControlAddress: InetSocketAddress,
