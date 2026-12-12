@@ -318,7 +318,7 @@ private fun TransferMenuItems(
   val availableUnits =
       remember(isBandwidth) {
         if (isBandwidth) {
-          // Nothing in existance has a TB or PB rate, don't allow it
+          // Nothing in existence has a TB or PB rate, don't allow it
           return@remember TransferUnit.entries
               .filterNot { it == TransferUnit.TB }
               .filterNot { it == TransferUnit.PB }
