@@ -38,7 +38,6 @@ import java.net.SocketTimeoutException
 import java.nio.ByteBuffer
 import kotlin.concurrent.thread
 import kotlin.test.assertContentEquals
-import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
@@ -241,7 +240,42 @@ class Socks5UdpAssociateTest {
         clientSocket().use { client ->
           client.sendTo(association.relay, header(echo.address) + byteArrayOf(1))
 
-          assertEquals(-1, association.control.getInputStream().read())
+          // The packet is dropped, nothing comes back
+          assertFailsWith<SocketTimeoutException> { client.receiveBytes() }
+
+          // But the association stays up
+          assertFailsWith<SocketTimeoutException> { association.control.getInputStream().read() }
+        }
+      }
+    }
+  }
+
+  @Test
+  fun `test SOCKS5 UDP associate survives a datagram from a stranger`() {
+    val lan = findLanAddress()
+    if (lan == null) {
+      Timber.w { "Unable to find IPv4 LAN IP" }
+      return
+    }
+
+    withProxy {
+      EchoServer(lan).use { echo ->
+        val control = connectControl()
+        associate(control).use { association ->
+          // The control connection is from PROXY_HOST, so a packet from the LAN IP is a stranger
+          DatagramSocket(InetSocketAddress(lan, 0)).use { stranger ->
+            stranger.soTimeout = TIMEOUT_MS
+            stranger.sendTo(association.relay, header(echo.address) + byteArrayOf(1))
+            assertFailsWith<SocketTimeoutException> { stranger.receiveBytes() }
+          }
+
+          // The real client can still use the association
+          clientSocket().use { client ->
+            val payload = "still alive".toByteArray(Charsets.US_ASCII)
+            client.sendTo(association.relay, header(echo.address) + payload)
+
+            assertContentEquals(header(echo.address) + payload, client.receiveBytes())
+          }
         }
       }
     }

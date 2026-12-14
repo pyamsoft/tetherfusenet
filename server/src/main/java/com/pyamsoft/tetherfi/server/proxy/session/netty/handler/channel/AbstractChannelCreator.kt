@@ -20,6 +20,7 @@ import androidx.annotation.CheckResult
 import com.pyamsoft.pydroid.core.LintIgnoreTooGenericExceptionCaught
 import com.pyamsoft.pydroid.util.AppDispatchers
 import com.pyamsoft.tetherfi.core.Timber
+import com.pyamsoft.tetherfi.server.proxy.session.netty.handler.isBlockedLocalDestination
 import com.pyamsoft.tetherfi.server.proxy.session.netty.handler.resolveDnsAddress
 import com.pyamsoft.tetherfi.server.proxy.session.netty.handler.runInEventLoop
 import io.netty.bootstrap.Bootstrap
@@ -29,7 +30,6 @@ import io.netty.channel.ChannelFuture
 import io.netty.channel.ChannelInitializer
 import io.netty.channel.ChannelPromise
 import io.netty.channel.EventLoop
-import com.pyamsoft.tetherfi.server.proxy.session.netty.handler.isBlockedLocalDestination
 import io.netty.util.NetUtil
 import java.net.ConnectException
 import java.net.InetSocketAddress

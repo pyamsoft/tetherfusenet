@@ -32,6 +32,7 @@ import io.netty.channel.ChannelHandlerContext
 import io.netty.channel.ChannelInboundHandlerAdapter
 import io.netty.util.AttributeKey
 import io.netty.util.NetUtil
+import io.netty.util.ReferenceCountUtil
 import java.io.IOException
 import java.net.InetAddress
 import java.util.concurrent.atomic.AtomicBoolean
@@ -181,6 +182,16 @@ internal constructor(
   protected open fun onChannelActive(ctx: ChannelHandlerContext) {}
 
   protected abstract fun sendErrorAndClose(ctx: ChannelHandlerContext, msg: Any)
+
+  /**
+   * Drop any traffic we are not expecting to see
+   *
+   * We do NOT want to close the connection or it will actually kill legit clients
+   * just drop to ignore the random traffic
+   */
+  protected fun dropPacket(msg: Any) {
+    ReferenceCountUtil.release(msg)
+  }
 
   companion object {
 

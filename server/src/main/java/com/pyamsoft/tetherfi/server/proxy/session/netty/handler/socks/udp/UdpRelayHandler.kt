@@ -84,7 +84,7 @@ private constructor(
     UDP.unwrap(
         channelId = channelId,
         msg = msg,
-        onError = { sendErrorAndClose(ctx, it) },
+        onError = { dropPacket(it) },
         onUnwrapped = { retainedData, hostName, port ->
           destinationQueue.enqueue(
               ctx = ctx,
@@ -92,7 +92,7 @@ private constructor(
               data = retainedData,
               hostName = hostName,
               port = port,
-              onFailed = { sendErrorAndClose(ctx, it) },
+              onFailed = { dropPacket(it) },
               onReady = { data, destination ->
                 sendUdpToInternet(ctx, channelId, data, destination, association)
               },
@@ -110,7 +110,7 @@ private constructor(
   ) {
     if (isBlockedLocalAddress(destination.address)) {
       Timber.w { "($channelId) DROP: Blocked local address: $destination" }
-      sendErrorAndClose(ctx, retainedData)
+      dropPacket(retainedData)
       return
     }
 
@@ -178,7 +178,7 @@ private constructor(
     val sender = msg.sender()
     if (sender == null) {
       Timber.w { "(${channelId}) DROP: Null sender in packet" }
-      sendErrorAndClose(ctx, msg)
+      dropPacket(msg)
       return
     }
 
@@ -188,7 +188,7 @@ private constructor(
       Timber.w {
         "(${channelId}) DROP: Sender did not match expected=$tcpControlClient sender=${sender.address}"
       }
-      sendErrorAndClose(ctx, msg)
+      dropPacket(msg)
       return
     }
 

@@ -61,21 +61,21 @@ private constructor(
     val sender = msg.sender()
     if (sender == null) {
       Timber.w { "(${channelId}) DROP: Null sender in upstream packet" }
-      sendErrorAndClose(ctx, msg)
+      dropPacket(msg)
       return
     }
 
     val backToClient = association.getClientAddress()
     if (backToClient == null) {
       Timber.w { "(${channelId}) DROP: Upstream packet before client sent anything: $sender" }
-      sendErrorAndClose(ctx, msg)
+      dropPacket(msg)
       return
     }
 
     // The client only ever talks to the relay socket, never the upstream socket
     if (sender.address == association.controlAddress()) {
       Timber.w { "(${channelId}) DROP: Spoof packet received? Claim from ${sender.address}" }
-      sendErrorAndClose(ctx, msg)
+      dropPacket(msg)
       return
     }
 
