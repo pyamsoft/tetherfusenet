@@ -39,6 +39,7 @@ import io.netty.handler.timeout.IdleStateHandler
 import io.netty.handler.traffic.ChannelTrafficShapingHandler
 import io.netty.resolver.DefaultAddressResolverGroup
 import io.netty.util.concurrent.EventExecutor
+import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.util.concurrent.TimeUnit
 import kotlin.reflect.KClass
@@ -93,6 +94,17 @@ internal fun ChannelFuture.flushAndClose() {
 internal fun ChannelHandlerContext.flushAndClose() {
   val self = this
   self.channel().flushAndClose()
+}
+
+/**
+ * Proxy traffic must never reach the device itself: no loopback, no wildcard
+ *
+ * Check this against the final resolved address, a hostname can resolve to anything
+ */
+@CheckResult
+internal fun InetAddress.isBlockedLocalDestination(): Boolean {
+  val self = this
+  return self.isLoopbackAddress || self.isAnyLocalAddress
 }
 
 @CheckResult

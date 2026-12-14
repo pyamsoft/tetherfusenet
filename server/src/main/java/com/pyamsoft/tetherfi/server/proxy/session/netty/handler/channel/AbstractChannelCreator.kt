@@ -29,7 +29,9 @@ import io.netty.channel.ChannelFuture
 import io.netty.channel.ChannelInitializer
 import io.netty.channel.ChannelPromise
 import io.netty.channel.EventLoop
+import com.pyamsoft.tetherfi.server.proxy.session.netty.handler.isBlockedLocalDestination
 import io.netty.util.NetUtil
+import java.net.ConnectException
 import java.net.InetSocketAddress
 import java.net.UnknownHostException
 import kotlinx.coroutines.CancellationException
@@ -64,6 +66,16 @@ internal constructor(
 
   private fun Channel.connectTo(promise: ChannelPromise, address: InetSocketAddress) {
     val self = this
+
+    // Hostnames are only checked as strings before we get here, so a name that resolves to the
+    // device itself (localtest.me, localhost., foo.localhost) must be caught on the final address
+    val resolved = address.address
+    if (resolved == null || resolved.isBlockedLocalDestination()) {
+      Timber.w { "DROP: Refusing to connect to blocked local address: $address" }
+      promise.tryFailure(ConnectException("Blocked local address: $address"))
+      self.close()
+      return
+    }
 
     self.connect(address).addListener { connectFuture ->
       if (connectFuture.isSuccess) {

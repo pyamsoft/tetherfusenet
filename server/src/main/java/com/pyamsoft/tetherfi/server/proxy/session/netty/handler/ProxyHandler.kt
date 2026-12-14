@@ -263,7 +263,7 @@ internal constructor(
     @JvmStatic
     @CheckResult
     protected fun isBlockedLocalAddress(address: InetAddress): Boolean {
-      return address.isLoopbackAddress || address.isAnyLocalAddress
+      return address.isBlockedLocalDestination()
     }
 
     /** Sending traffic to the localhost is NOT a valid destination */
