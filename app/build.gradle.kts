@@ -14,9 +14,9 @@
  * limitations under the License.
  */
 
+import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.KotlinVersion
-import java.util.Properties
 
 plugins {
   // Can't use alias() or we get some weird error about double Android on classpath?
@@ -42,8 +42,8 @@ android {
   defaultConfig {
     applicationId = "com.pyamsoft.tetherfi"
 
-    versionCode = 80
-    versionName = "20261209-2"
+    versionCode = 81
+    versionName = "20261214-1"
 
     minSdk = libs.versions.minSdk.get().toInt()
     targetSdk = libs.versions.targetSdk.get().toInt()
