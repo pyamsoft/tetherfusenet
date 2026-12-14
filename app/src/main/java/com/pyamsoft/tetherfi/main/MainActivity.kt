@@ -83,11 +83,9 @@ class MainActivity : ComponentActivity() {
                   override val applicationIcon = R.mipmap.ic_launcher
 
                   override val changelog = buildChangeLog {
-                    bugfix("Fix UDP responses getting lost when network was forced to Mobile Data")
-                    bugfix("Fix paths with : characters in them failing")
-                    bugfix("Fix wrong HTTP host being sent in some cases")
-                    bugfix("Fix SOCKS dropping the start of certain async connections")
-                    bugfix("Fix IPv6 addresses not being sent in the HOST header correctly")
+                    bugfix("Fix one badly configured client being able to connection drop all other clients.")
+                    bugfix("Fix missing host headers crashing the HTTP handler")
+                    bugfix("Prevent clients from attempting to connect to the device localhost")
                   }
                 },
         )
