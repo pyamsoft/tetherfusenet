@@ -88,6 +88,7 @@ class MainActivity : ComponentActivity() {
                     )
                     bugfix("Fix missing host headers crashing the HTTP handler")
                     bugfix("Prevent clients from attempting to connect to the device localhost")
+                    bugfix("Support SOCKS4A connections on a dual-stack or IPv6 network")
                   }
                 },
         )
