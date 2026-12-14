@@ -16,6 +16,8 @@
 
 package com.pyamsoft.tetherfi.server.netty.handler
 
+import androidx.annotation.CheckResult
+import com.pyamsoft.pydroid.core.requireNotNull
 import com.pyamsoft.pydroid.util.AppDispatchers
 import com.pyamsoft.tetherfi.server.proxy.SocketTagger
 import com.pyamsoft.tetherfi.server.proxy.session.netty.handler.channel.TcpChannelCreator
@@ -23,8 +25,10 @@ import com.pyamsoft.tetherfi.server.runBlockingWithDelays
 import io.netty.channel.MultiThreadIoEventLoopGroup
 import io.netty.channel.nio.NioIoHandler
 import java.net.ConnectException
+import java.net.Inet4Address
 import java.net.InetAddress
 import java.net.InetSocketAddress
+import java.net.NetworkInterface
 import java.net.ServerSocket
 import java.net.SocketTimeoutException
 import kotlin.test.assertFailsWith
@@ -32,6 +36,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 
 class TcpChannelCreatorTest {
@@ -86,6 +91,55 @@ class TcpChannelCreatorTest {
   @Test
   fun `test TCP connect refuses a loopback literal`() = runBlockingWithDelays {
     assertRefused("127.0.0.1")
+  }
+
+  @CheckResult
+  private fun findLanAddress(): InetAddress? {
+    return NetworkInterface.getNetworkInterfaces()
+        .asSequence()
+        .filter { it.isUp && !it.isLoopback }
+        .flatMap { it.inetAddresses.asSequence() }
+        .filterIsInstance<Inet4Address>()
+        .firstOrNull { !it.isLinkLocalAddress }
+  }
+
+  @Test
+  fun `test TCP connect refuses itself`() = runBlockingWithDelays {
+    val lan = findLanAddress()
+    assumeTrue("No LAN IPv4 address on this machine", lan != null)
+
+    val workerGroup = MultiThreadIoEventLoopGroup(NioIoHandler.newFactory())
+    try {
+      ServerSocket().use { server ->
+        server.bind(InetSocketAddress(lan, 0))
+
+        val creator =
+            TcpChannelCreator(
+                scope = this,
+                dispatchers = AppDispatchers.create(),
+                socketTagger = SocketTagger {},
+                androidPreferredNetwork = null,
+            )
+
+        val future =
+            creator.connect(
+                hostName = lan.requireNotNull().hostAddress.requireNotNull(),
+                port = server.localPort,
+                eventLoop = workerGroup.next(),
+                onChannelInitialized = {},
+            )
+
+        val done = CompletableDeferred<Unit>()
+        future.addListener { done.complete(Unit) }
+        done.await()
+
+        assertFalse(future.isSuccess)
+        assertIs<ConnectException>(future.cause())
+        assertFalse(future.channel().isOpen)
+      }
+    } finally {
+      workerGroup.shutdownGracefully()
+    }
   }
 
   companion object {

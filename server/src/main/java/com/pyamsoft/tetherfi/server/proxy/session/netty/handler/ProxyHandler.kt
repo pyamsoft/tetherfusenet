@@ -186,8 +186,8 @@ internal constructor(
   /**
    * Drop any traffic we are not expecting to see
    *
-   * We do NOT want to close the connection or it will actually kill legit clients
-   * just drop to ignore the random traffic
+   * We do NOT want to close the connection or it will actually kill legit clients just drop to
+   * ignore the random traffic
    */
   protected fun dropPacket(msg: Any) {
     ReferenceCountUtil.release(msg)

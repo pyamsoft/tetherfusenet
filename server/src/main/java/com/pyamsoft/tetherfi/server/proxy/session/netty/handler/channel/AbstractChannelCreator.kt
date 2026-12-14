@@ -18,6 +18,7 @@ package com.pyamsoft.tetherfi.server.proxy.session.netty.handler.channel
 
 import androidx.annotation.CheckResult
 import com.pyamsoft.pydroid.core.LintIgnoreTooGenericExceptionCaught
+import com.pyamsoft.pydroid.core.cast
 import com.pyamsoft.pydroid.util.AppDispatchers
 import com.pyamsoft.tetherfi.core.Timber
 import com.pyamsoft.tetherfi.server.proxy.session.netty.handler.isBlockedLocalDestination
@@ -64,6 +65,14 @@ internal constructor(
         )
   }
 
+  @CheckResult
+  private fun Channel.isConnectedToSelf(): Boolean {
+    val self = this
+    val local = self.localAddress().cast<InetSocketAddress>()?.address ?: return false
+    val remote = self.remoteAddress().cast<InetSocketAddress>()?.address ?: return false
+    return local == remote
+  }
+
   private fun Channel.connectTo(promise: ChannelPromise, address: InetSocketAddress) {
     val self = this
 
@@ -79,7 +88,13 @@ internal constructor(
 
     self.connect(address).addListener { connectFuture ->
       if (connectFuture.isSuccess) {
-        promise.trySuccess()
+        if (self.isConnectedToSelf()) {
+          Timber.w { "DROP: Refusing connection to the device itself: $address" }
+          promise.tryFailure(ConnectException("Blocked self address: $address"))
+          self.close()
+        } else {
+          promise.trySuccess()
+        }
       } else {
         promise.tryFailure(connectFuture.cause())
         self.close()
