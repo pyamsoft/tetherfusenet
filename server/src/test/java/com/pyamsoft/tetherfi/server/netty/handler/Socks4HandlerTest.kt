@@ -23,10 +23,18 @@ import com.pyamsoft.tetherfi.server.netty.withLogging
 import com.pyamsoft.tetherfi.server.proxy.session.address
 import com.pyamsoft.tetherfi.server.proxy.session.netty.handler.socks.Socks4ProxyHandler
 import com.pyamsoft.tetherfi.server.runBlockingWithDelays
+import io.netty.buffer.ByteBuf
 import io.netty.channel.Channel
 import io.netty.channel.ChannelInboundHandler
+import io.netty.channel.embedded.EmbeddedChannel
 import io.netty.handler.codec.socksx.v4.DefaultSocks4CommandRequest
+import io.netty.handler.codec.socksx.v4.Socks4CommandResponse
 import io.netty.handler.codec.socksx.v4.Socks4CommandType
+import io.netty.handler.codec.socksx.v4.Socks4ServerEncoder
+import io.netty.util.ReferenceCountUtil
+import java.net.InetAddress
+import java.net.InetSocketAddress
+import kotlin.test.assertContentEquals
 import kotlin.test.assertNotNull
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CompletableDeferred
@@ -96,5 +104,40 @@ class Socks4HandlerTest {
       // A TCP outbound has been created
       assertNotNull(tcpConnection.await())
     }
+  }
+
+  /** Fake a reply */
+  @CheckResult
+  private fun encode(response: Socks4CommandResponse): ByteArray {
+    val channel = EmbeddedChannel(Socks4ServerEncoder.INSTANCE)
+    try {
+      channel.writeOutbound(response)
+      val buf = channel.readOutbound<ByteBuf>()
+      try {
+        return ByteArray(buf.readableBytes()).also { buf.readBytes(it) }
+      } finally {
+        ReferenceCountUtil.release(buf)
+      }
+    } finally {
+      channel.finishAndReleaseAll()
+    }
+  }
+
+  @Test
+  fun `test SOCKS4 success reply reports an IPv4 outbound address`() {
+    val bound = InetSocketAddress(InetAddress.getByName("192.168.1.20"), 0x1234)
+    val bytes = encode(Socks4ProxyHandler.createSocks4ConnectSuccess(bound))
+
+    // CD=90, port, IPv4
+    assertContentEquals(byteArrayOf(0, 90, 0x12, 0x34, 192.toByte(), 168.toByte(), 1, 20), bytes)
+  }
+
+  @Test
+  fun `test SOCKS4 success reply zeroes an IPv6 outbound address`() {
+    val bound = InetSocketAddress(InetAddress.getByName("2001:db8::1"), 0x1234)
+    val bytes = encode(Socks4ProxyHandler.createSocks4ConnectSuccess(bound))
+
+    // CD=90, port, 0.0.0.0
+    assertContentEquals(byteArrayOf(0, 90, 0, 0, 0, 0, 0, 0), bytes)
   }
 }

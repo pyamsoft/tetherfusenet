@@ -41,6 +41,7 @@ import io.netty.handler.codec.socksx.v4.Socks4Message
 import io.netty.handler.codec.socksx.v4.Socks4ServerDecoder
 import io.netty.util.ReferenceCountUtil
 import java.net.InetSocketAddress
+import java.net.SocketAddress
 import kotlinx.coroutines.CoroutineScope
 
 internal class Socks4ProxyHandler
@@ -107,38 +108,11 @@ internal constructor(
       msg: Socks4CommandRequest,
       outbound: Channel,
   ): Boolean {
-    val remote = outbound.localAddress()
-    if (remote == null) {
-      Timber.w { "(${channelId}) DROP $tag outbound remote==null" }
-      sendFailureAndClose(ctx, msg)
-      return false
-    }
-
-    val remoteAddr = remote.cast<InetSocketAddress>()
-    if (remoteAddr == null) {
-      Timber.w { "($channelId) DROP $tag outbound remote is not InetSocketAddress" }
-      sendFailureAndClose(ctx, msg)
-      return false
-    }
-
-    // Address MUST be IPv4
-    if (!isIPv4Address(remoteAddr)) {
-      Timber.w { "($channelId) DROP $tag outbound remote.address is not IPv4" }
-      sendFailureAndClose(ctx, msg)
-      return false
-    }
-
     // Release the original message
     ReferenceCountUtil.release(msg)
 
     // Write the new response
-    ctx.writeAndFlush(
-        DefaultSocks4CommandResponse(
-            Socks4CommandStatus.SUCCESS,
-            remote.address,
-            remote.port,
-        ),
-    )
+    ctx.writeAndFlush(createSocks4ConnectSuccess(outbound.localAddress()))
 
     return true
   }
@@ -196,6 +170,27 @@ internal constructor(
   }
 
   companion object {
+
+    /**
+     * A SOCKS4 reply can only carry an IPv4 address, and for CONNECT the client ignores it anyway.
+     *
+     * so we can just say whatever and return a 0 address if the address was an IPv6
+     */
+    @JvmStatic
+    @CheckResult
+    internal fun createSocks4ConnectSuccess(bound: SocketAddress?): Socks4CommandResponse {
+      val inet = bound?.cast<InetSocketAddress>()
+      val ip = inet?.address
+      if (inet == null || ip == null || !isIPv4Address(inet)) {
+        return DefaultSocks4CommandResponse(Socks4CommandStatus.SUCCESS)
+      }
+
+      return DefaultSocks4CommandResponse(
+          Socks4CommandStatus.SUCCESS,
+          ip.hostAddress,
+          inet.port,
+      )
+    }
 
     @JvmStatic
     @CheckResult
