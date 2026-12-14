@@ -852,16 +852,11 @@ private constructor(
 
     @CheckResult
     private fun parseOriginFormFromHostHeader(
-        resolveHostHeader: (() -> String)?,
         path: String,
         defaultPort: Int,
+        resolveHostHeader: () -> String?,
     ): HttpHostAndPort? {
-      if (resolveHostHeader == null) {
-        Timber.w { "No resolveHostHeader function provided." }
-        return null
-      }
-
-      val hostHeader = resolveHostHeader()
+      val hostHeader = resolveHostHeader().orEmpty()
       if (hostHeader.isBlank()) {
         Timber.w { "Origin-form request has no Host header to resolve destination: $path" }
         return null
@@ -891,7 +886,7 @@ private constructor(
     private fun parseUriAndPort(
         uri: String,
         defaultPort: Int,
-        resolveHostHeader: (() -> String)?,
+        resolveHostHeader: () -> String?,
     ): HttpHostAndPort? {
       if (uri.isBlank()) {
         Timber.w { "No URI without schema from: $uri" }
