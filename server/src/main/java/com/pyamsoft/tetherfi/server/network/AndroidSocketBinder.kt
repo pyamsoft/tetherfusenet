@@ -72,6 +72,12 @@ internal constructor(
         Timber.w { "Preferred network not available! ($preferredNetwork)" }
         networkState.value = null
       }
+
+      override fun onLost(network: Network) {
+        super.onLost(network)
+        Timber.w { "Preferred network LOST ($preferredNetwork)" }
+        networkState.value = null
+      }
     }
   }
 
