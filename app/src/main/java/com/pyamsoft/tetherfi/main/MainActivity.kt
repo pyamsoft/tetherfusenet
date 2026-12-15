@@ -22,15 +22,18 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.pyamsoft.pydroid.arch.SaveStateDisposableEffect
-import com.pyamsoft.pydroid.bus.EventBus
 import com.pyamsoft.pydroid.core.LintIgnoreTooGenericExceptionCaught
 import com.pyamsoft.pydroid.core.requireNotNull
 import com.pyamsoft.pydroid.ui.app.PYDroidActivityDelegate
@@ -53,7 +56,6 @@ import com.pyamsoft.tetherfi.tile.ToggleProxyTileService
 import com.pyamsoft.tetherfi.ui.InstallPYDroidExtras
 import com.pyamsoft.tetherfi.ui.LANDSCAPE_MAX_WIDTH
 import javax.inject.Inject
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -71,8 +73,8 @@ class MainActivity : ComponentActivity() {
 
   private var pydroid: PYDroidActivityDelegate? = null
 
-  private val settingsCommandBus = EventBus.create<Unit>()
-  private var settingsCommandLaunchJob: Job? = null
+  // Set when the launch intent from Settings forces us to scroll to the settings tab
+  private var settingsLaunchWantsEmit = mutableStateOf(false)
 
   private fun initializePYDroid() {
     pydroid =
@@ -128,11 +130,36 @@ class MainActivity : ComponentActivity() {
 
   private fun handleOpenedWithIntent(intent: Intent) {
     if (intent.action == Intent.ACTION_APPLICATION_PREFERENCES) {
-      val d = dispatchers.requireNotNull()
       // Only attempt one launch emit at a time
-      settingsCommandLaunchJob?.cancel()
-      settingsCommandLaunchJob =
-          lifecycleScope.launch(context = d.default) { settingsCommandBus.emit(Unit) }
+      settingsLaunchWantsEmit.value = true
+    }
+  }
+
+  @Composable
+  private fun ForcedSettingsScrollEvent(
+    allDestinations: List<MainView>,
+    pagerState: PagerState,
+  ) {
+    val forceScrollToSettings = settingsLaunchWantsEmit.value
+    if (forceScrollToSettings) {
+      // Use this so we don't constantly force re-renders in the effect
+      val handleResetSettingsEmit by rememberUpdatedState {
+        settingsLaunchWantsEmit.value = false
+      }
+
+      LaunchedEffect(
+        allDestinations,
+        pagerState,
+      ) {
+        val settingsIndex = allDestinations.indexOfFirst { it == MainView.SETTINGS }
+        if (settingsIndex >= 0) {
+          pagerState.animateScrollToPage(settingsIndex)
+        }
+
+        // Reset assuming we have scrolled.
+        // No-op if we have not scrolled
+        handleResetSettingsEmit()
+      }
     }
   }
 
@@ -157,19 +184,7 @@ class MainActivity : ComponentActivity() {
           )
 
       SaveStateDisposableEffect(vm)
-
-      LaunchedEffect(
-          settingsCommandBus,
-          allDestinations,
-          pagerState,
-      ) {
-        settingsCommandBus.collect {
-          val settingsIndex = allDestinations.indexOfFirst { it == MainView.SETTINGS }
-          if (settingsIndex >= 0) {
-            pagerState.animateScrollToPage(settingsIndex)
-          }
-        }
-      }
+      ForcedSettingsScrollEvent(allDestinations, pagerState)
 
       TFTheme(
           dispatchers = dis,
@@ -180,7 +195,9 @@ class MainActivity : ComponentActivity() {
             isDarkMode = theme.getSystemDarkMode(),
         )
         InstallPYDroidExtras(
-            modifier = Modifier.fillUpToPortraitSize().widthIn(max = LANDSCAPE_MAX_WIDTH),
+            modifier = Modifier
+              .fillUpToPortraitSize()
+              .widthIn(max = LANDSCAPE_MAX_WIDTH),
             appName = appName,
         )
         MainEntry(
@@ -230,8 +247,7 @@ class MainActivity : ComponentActivity() {
     mainViewModel = null
     notificationErrorLauncher = null
 
-    settingsCommandLaunchJob?.cancel()
-    settingsCommandLaunchJob = null
+    settingsLaunchWantsEmit.value = false
 
     dispatchers = null
   }
