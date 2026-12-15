@@ -32,14 +32,14 @@ import kotlinx.coroutines.launch
 
 internal class NettyDelegatingProxyManager
 internal constructor(
+    hostConnection: BroadcastNetworkStatus.ConnectionInfo.Connected,
+    port: Int,
     socketBinder: SocketBinder,
     private val blockedClients: BlockedClients,
     private val clientResolver: ClientResolver,
     private val allowedClients: AllowedClients,
     private val isDebug: Boolean,
     private val socketTagger: SocketTagger,
-    private val hostConnection: BroadcastNetworkStatus.ConnectionInfo.Connected,
-    private val port: Int,
     private val isHttpEnabled: Boolean,
     private val isSocksEnabled: Boolean,
     private val serverSocketTimeout: ServerSocketTimeout,
@@ -51,26 +51,28 @@ internal constructor(
         port = port,
     ) {
 
-  override fun CoroutineScope.provideProxy(
-      network: Network?,
-      onOpened: suspend () -> Unit,
-      onClosing: suspend () -> Unit,
-      onClosed: () -> Unit,
-      onError: suspend (Throwable) -> Unit,
-  ): SuspendingNettyProxy {
+    override fun CoroutineScope.provideProxy(
+        hostName: String,
+        port: Int,
+        onOpened: suspend () -> Unit,
+        onClosing: suspend () -> Unit,
+        onClosed: () -> Unit,
+        onError: suspend (Throwable) -> Unit,
+        resolveAndroidPreferredNetwork: () -> Network?
+    ): SuspendingNettyProxy {
     return SuspendingNettyDelegatingProxy(
+        host = hostName,
+        port = port,
         isDebug = isDebug,
         blockedClients = blockedClients,
         allowedClients = allowedClients,
         clientResolver = clientResolver,
-        host = hostConnection.hostName,
-        port = port,
         socketTagger = socketTagger,
         isHttpEnabled = isHttpEnabled,
         isSocksEnabled = isSocksEnabled,
         dispatchers = dispatchers,
         serverSocketTimeout = serverSocketTimeout,
-        androidPreferredNetwork = network,
+        resolveAndroidPreferredNetwork =  resolveAndroidPreferredNetwork,
         onOpened = { launch { onOpened() } },
         onClosing = { launch { onClosing() } },
         onClosed = { onClosed() },

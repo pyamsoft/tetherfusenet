@@ -28,7 +28,7 @@ internal constructor(
     scope: CoroutineScope,
     dispatchers: AppDispatchers,
     socketTagger: SocketTagger,
-    androidPreferredNetwork: Network?,
+    resolveAndroidPreferredNetwork: ()-> Network?,
 ) :
     AbstractChannelCreator<SocketChannel>(
         scope = scope,
@@ -36,7 +36,7 @@ internal constructor(
         channelFactoryCreator = {
           NetworkBoundSocketChannelFactory(
               socketTagger = socketTagger,
-              androidPreferredNetwork = androidPreferredNetwork,
+              resolveAndroidPreferredNetwork = resolveAndroidPreferredNetwork,
           )
         },
     )

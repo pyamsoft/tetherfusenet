@@ -36,8 +36,8 @@ private constructor(
     isDebug: Boolean,
     scope: CoroutineScope,
     serverSocketTimeout: ServerSocketTimeout,
-    private val blockedClients: BlockedClients,
     dispatchers: AppDispatchers,
+    private val blockedClients: BlockedClients,
 ) :
     ProxyHandler(
         isDebug = isDebug,

@@ -23,8 +23,8 @@ fun interface SocketBinder {
 
   suspend fun withMobileDataNetworkActive(block: suspend (NetworkBinder) -> Unit)
 
-  interface NetworkBinder {
+  fun interface NetworkBinder {
 
-    @CheckResult suspend fun resolvePreferredNetwork(): Network?
+    @CheckResult fun resolvePreferredNetwork(): Network?
   }
 }

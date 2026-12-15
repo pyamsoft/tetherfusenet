@@ -16,7 +16,6 @@
 
 package com.pyamsoft.tetherfi.server.network
 
-import android.net.Network
 import com.pyamsoft.tetherfi.core.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -34,12 +33,6 @@ internal class PassthroughSocketBinder @Inject internal constructor() : SocketBi
   }
 
   companion object {
-    private val NOOP_BOUND =
-        object : SocketBinder.NetworkBinder {
-
-          override suspend fun resolvePreferredNetwork(): Network? {
-            return null
-          }
-        }
+    private val NOOP_BOUND = SocketBinder.NetworkBinder { null }
   }
 }

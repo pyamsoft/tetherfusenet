@@ -27,7 +27,7 @@ import java.nio.channels.DatagramChannel as JavaDatagramChannel
 internal class NetworkBoundDatagramChannelFactory
 internal constructor(
     private val socketTagger: SocketTagger,
-    private val androidPreferredNetwork: Network?,
+    private val resolveAndroidPreferredNetwork: () -> Network?,
 ) : ChannelFactory<DatagramChannel> {
 
   override fun newChannel(): DatagramChannel {
@@ -41,7 +41,8 @@ internal constructor(
         }
 
     val socket = outboundSocketChannel.socket()
-    androidPreferredNetwork?.bindSocket(socket)
+    val network = resolveAndroidPreferredNetwork()
+    network?.bindSocket(socket)
 
     return NioDatagramChannel(outboundSocketChannel)
   }

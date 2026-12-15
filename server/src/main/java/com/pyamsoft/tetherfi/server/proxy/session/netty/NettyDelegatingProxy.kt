@@ -40,15 +40,15 @@ class NettyDelegatingProxy
 internal constructor(
     host: String,
     port: Int,
-    private val blockedClients: BlockedClients,
-    private val allowedClients: AllowedClients,
-    private val clientResolver: ClientResolver,
     private val isDebug: Boolean,
-    private val socketTagger: SocketTagger,
-    private val androidPreferredNetwork: Network?,
-    private val isHttpEnabled: Boolean,
+    private val resolveAndroidPreferredNetwork: () -> Network?,
     private val isSocksEnabled: Boolean,
-    private val serverSocketTimeout: ServerSocketTimeout,
+    blockedClients: BlockedClients,
+    allowedClients: AllowedClients,
+    clientResolver: ClientResolver,
+    socketTagger: SocketTagger,
+    isHttpEnabled: Boolean,
+    serverSocketTimeout: ServerSocketTimeout,
     dispatchers: AppDispatchers,
     onOpened: () -> Unit,
     onClosing: () -> Unit,
@@ -94,14 +94,14 @@ internal constructor(
                       scope = scope,
                       dispatchers = dispatchers,
                       socketTagger = socketTagger,
-                      androidPreferredNetwork = null,
+                      resolveAndroidPreferredNetwork = { null },
                   ),
               upstream =
                   UdpChannelCreator(
                       scope = scope,
                       dispatchers = dispatchers,
                       socketTagger = socketTagger,
-                      androidPreferredNetwork = androidPreferredNetwork,
+                    resolveAndroidPreferredNetwork = resolveAndroidPreferredNetwork,
                   ),
           )
     }
@@ -111,7 +111,7 @@ internal constructor(
             scope = scope,
             dispatchers = dispatchers,
             socketTagger = socketTagger,
-            androidPreferredNetwork = androidPreferredNetwork,
+          resolveAndroidPreferredNetwork = resolveAndroidPreferredNetwork,
         )
   }
 

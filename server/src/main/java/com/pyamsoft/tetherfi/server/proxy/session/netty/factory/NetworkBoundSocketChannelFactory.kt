@@ -27,7 +27,7 @@ import java.nio.channels.SocketChannel as JavaSocketChannel
 internal class NetworkBoundSocketChannelFactory
 internal constructor(
     private val socketTagger: SocketTagger,
-    private val androidPreferredNetwork: Network?,
+    private val resolveAndroidPreferredNetwork: () -> Network?,
 ) : ChannelFactory<SocketChannel> {
 
   override fun newChannel(): SocketChannel {
@@ -42,7 +42,8 @@ internal constructor(
         }
 
     val socket = outboundSocketChannel.socket()
-    androidPreferredNetwork?.bindSocket(socket)
+    val network = resolveAndroidPreferredNetwork()
+    network?.bindSocket(socket)
 
     return NioSocketChannel(outboundSocketChannel)
   }

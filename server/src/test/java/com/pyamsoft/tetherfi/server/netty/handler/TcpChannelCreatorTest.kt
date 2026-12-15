@@ -19,7 +19,6 @@ package com.pyamsoft.tetherfi.server.netty.handler
 import androidx.annotation.CheckResult
 import com.pyamsoft.pydroid.core.requireNotNull
 import com.pyamsoft.pydroid.util.AppDispatchers
-import com.pyamsoft.tetherfi.server.proxy.SocketTagger
 import com.pyamsoft.tetherfi.server.proxy.session.netty.handler.channel.TcpChannelCreator
 import com.pyamsoft.tetherfi.server.runBlockingWithDelays
 import io.netty.channel.MultiThreadIoEventLoopGroup
@@ -31,11 +30,12 @@ import java.net.InetSocketAddress
 import java.net.NetworkInterface
 import java.net.ServerSocket
 import java.net.SocketTimeoutException
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.withContext
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 
@@ -45,7 +45,7 @@ class TcpChannelCreatorTest {
    * The handlers only string-check hostnames, so the creator must refuse a name that resolves to
    * the device itself
    */
-  private suspend fun CoroutineScope.assertRefused(hostName: String) {
+  private suspend fun assertRefused(hostName: String)  = withContext(context = EmptyCoroutineContext){
     val workerGroup = MultiThreadIoEventLoopGroup(NioIoHandler.newFactory())
     try {
       ServerSocket().use { server ->
@@ -56,8 +56,8 @@ class TcpChannelCreatorTest {
             TcpChannelCreator(
                 scope = this,
                 dispatchers = AppDispatchers.create(),
-                socketTagger = SocketTagger {},
-                androidPreferredNetwork = null,
+                socketTagger = {},
+                resolveAndroidPreferredNetwork = {null},
             )
 
         val future =
@@ -117,8 +117,8 @@ class TcpChannelCreatorTest {
             TcpChannelCreator(
                 scope = this,
                 dispatchers = AppDispatchers.create(),
-                socketTagger = SocketTagger {},
-                androidPreferredNetwork = null,
+                socketTagger = {},
+              resolveAndroidPreferredNetwork = {null},
             )
 
         val future =

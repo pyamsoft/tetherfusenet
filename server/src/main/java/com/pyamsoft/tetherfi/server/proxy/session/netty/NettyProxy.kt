@@ -40,7 +40,7 @@ import kotlinx.coroutines.flow.updateAndGet
 abstract class NettyProxy
 protected constructor(
     protected val dispatchers: AppDispatchers,
-    private val socketTagger: SocketTagger,
+    protected val socketTagger: SocketTagger,
     private val host: String,
     private val port: Int,
     private val onOpened: () -> Unit,

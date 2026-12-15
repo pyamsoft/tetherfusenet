@@ -226,7 +226,7 @@ internal object TestSetup {
             scope = scope,
             dispatchers = dispatchers,
             socketTagger = socketTagger,
-            androidPreferredNetwork = null,
+            resolveAndroidPreferredNetwork = {null},
         )
 
     val udpSocketCreator =
@@ -234,7 +234,7 @@ internal object TestSetup {
             scope = scope,
             dispatchers = dispatchers,
             socketTagger = socketTagger,
-            androidPreferredNetwork = null,
+          resolveAndroidPreferredNetwork = {null},
         )
 
     val channel =
@@ -352,10 +352,10 @@ internal object TestSetup {
       val nettyScope = CoroutineScope(context = dispatchers.default)
       try {
         // Before job starts, callbacks have not run
-        assertEquals(openCount.get(), 0)
-        assertEquals(closingCount.get(), 0)
-        assertEquals(closedCount.get(), 0)
-        assertEquals(errorCount.get(), 0)
+        assertEquals(0, openCount.get())
+        assertEquals(0, closingCount.get())
+        assertEquals(0, closedCount.get())
+        assertEquals(0, errorCount.get())
 
         val nettyJob = nettyScope.launch { proxy.start() }
 
@@ -380,20 +380,20 @@ internal object TestSetup {
 
         assertFalse(nettyJob.isActive)
 
-        assertEquals(openCount.get(), 1)
+        assertEquals(1, openCount.get())
 
         // Close events take a little bit of time
         while (closingCount.get() <= 0) {
           delay(100.milliseconds)
         }
-        assertEquals(closingCount.get(), 1)
+        assertEquals(1, closingCount.get())
 
         while (closedCount.get() <= 0) {
           delay(100.milliseconds)
         }
 
         // Finally closed!
-        assertEquals(closedCount.get(), 1)
+        assertEquals(1, closedCount.get())
 
         // Don't check errors
       } finally {

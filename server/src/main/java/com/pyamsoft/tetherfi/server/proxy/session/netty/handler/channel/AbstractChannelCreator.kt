@@ -43,7 +43,7 @@ internal abstract class AbstractChannelCreator<T : Channel>
 internal constructor(
     private val scope: CoroutineScope,
     private val dispatchers: AppDispatchers,
-    private val channelFactoryCreator: () -> ChannelFactory<T>,
+    channelFactoryCreator: () -> ChannelFactory<T>,
 ) : ChannelCreator {
 
   private val channelFactory by lazy { channelFactoryCreator() }

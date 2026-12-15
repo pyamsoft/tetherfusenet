@@ -33,7 +33,6 @@ class SuspendingNettyDelegatingProxy(
     clientResolver: ClientResolver,
     allowedClients: AllowedClients,
     socketTagger: SocketTagger,
-    androidPreferredNetwork: Network?,
     isHttpEnabled: Boolean,
     isSocksEnabled: Boolean,
     dispatchers: AppDispatchers,
@@ -42,6 +41,7 @@ class SuspendingNettyDelegatingProxy(
     onClosing: () -> Unit,
     onClosed: () -> Unit,
     onError: (Throwable) -> Unit,
+    resolveAndroidPreferredNetwork: () -> Network?,
 ) : SuspendingNettyProxy() {
 
   private val proxy by lazy {
@@ -53,7 +53,6 @@ class SuspendingNettyDelegatingProxy(
         blockedClients = blockedClients,
         allowedClients = allowedClients,
         socketTagger = socketTagger,
-        androidPreferredNetwork = androidPreferredNetwork,
         isHttpEnabled = isHttpEnabled,
         isSocksEnabled = isSocksEnabled,
         serverSocketTimeout = serverSocketTimeout,
@@ -62,6 +61,7 @@ class SuspendingNettyDelegatingProxy(
         onClosing = onClosing,
         onClosed = onClosed,
         onError = onError,
+        resolveAndroidPreferredNetwork = resolveAndroidPreferredNetwork,
     )
   }
 

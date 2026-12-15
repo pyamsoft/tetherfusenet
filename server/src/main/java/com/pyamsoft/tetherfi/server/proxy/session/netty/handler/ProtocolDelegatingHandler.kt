@@ -46,15 +46,15 @@ import kotlinx.coroutines.CoroutineScope
 
 internal class ProtocolDelegatingHandler
 private constructor(
+    scope: CoroutineScope,
     private val isDebug: Boolean,
-    private val scope: CoroutineScope,
     private val isHttpEnabled: Boolean,
-    private val allowedClients: AllowedClients,
     private val clientResolver: ClientResolver,
-    private val serverSocketTimeout: ServerSocketTimeout,
-    private val dispatchers: AppDispatchers,
-    // IF this is NULL, SOCKS is not enabled
+  // IF this is NULL, SOCKS is not enabled
     private val udpSocketCreators: UdpChannelCreators?,
+    allowedClients: AllowedClients,
+    serverSocketTimeout: ServerSocketTimeout,
+    dispatchers: AppDispatchers,
     tcpSocketCreator: ChannelCreator,
     blockedClients: BlockedClients,
 ) : ByteToMessageDecoder() {
