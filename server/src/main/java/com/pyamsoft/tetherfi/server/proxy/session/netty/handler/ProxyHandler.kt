@@ -35,8 +35,6 @@ import io.netty.util.NetUtil
 import io.netty.util.ReferenceCountUtil
 import java.io.IOException
 import java.net.InetAddress
-import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CoroutineScope
 
 internal abstract class ProxyHandler
@@ -47,7 +45,7 @@ internal constructor(
     protected val dispatchers: AppDispatchers,
 ) : ChannelInboundHandlerAdapter() {
 
-@Volatile   private var channelId = ""
+  @Volatile private var channelId = ""
   @Volatile private var attached = false
   @Volatile private var closeOnWriteFailureListener: ChannelFutureListener? = null
 
@@ -82,15 +80,17 @@ internal constructor(
   protected fun ChannelFuture.closeOnWriteFailure(ctx: ChannelHandlerContext): ChannelFuture {
     val self = this
 
-    val listener = closeOnWriteFailureListener ?:
-        ChannelFutureListener { future ->
-          if (!future.isSuccess) {
-            Timber.e(future.cause()) {
-              "(${getChannelId()}) Write failed, close"
+    val listener =
+        closeOnWriteFailureListener
+            ?: ChannelFutureListener { future ->
+              if (!future.isSuccess) {
+                Timber.e(future.cause()) {
+                  "(${getChannelId()}) Write failed, close"
+                }
+                ctx.flushAndClose()
+              }
             }
-            ctx.flushAndClose()
-          }
-        }.also { closeOnWriteFailureListener = it }
+                .also { closeOnWriteFailureListener = it }
 
     return self.addListener(listener)
   }
