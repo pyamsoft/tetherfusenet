@@ -28,7 +28,6 @@ import com.pyamsoft.tetherfi.server.ServerSocketTimeout
 import com.pyamsoft.tetherfi.server.clients.TetherClient
 import io.netty.buffer.Unpooled
 import io.netty.channel.Channel
-import io.netty.channel.ChannelFuture
 import io.netty.channel.ChannelFutureListener
 import io.netty.channel.ChannelHandler
 import io.netty.channel.ChannelHandlerContext
@@ -84,11 +83,6 @@ internal fun Channel.flushAndClose() {
   if (self.isOpen) {
     self.writeAndFlush(Unpooled.EMPTY_BUFFER).addListener(ChannelFutureListener.CLOSE)
   }
-}
-
-internal fun ChannelFuture.flushAndClose() {
-  val self = this
-  self.channel().flushAndClose()
 }
 
 internal fun ChannelHandlerContext.flushAndClose() {

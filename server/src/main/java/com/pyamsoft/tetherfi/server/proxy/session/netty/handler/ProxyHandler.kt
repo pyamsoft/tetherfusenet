@@ -36,6 +36,7 @@ import io.netty.util.ReferenceCountUtil
 import java.io.IOException
 import java.net.InetAddress
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CoroutineScope
 
 internal abstract class ProxyHandler
@@ -46,12 +47,9 @@ internal constructor(
     protected val dispatchers: AppDispatchers,
 ) : ChannelInboundHandlerAdapter() {
 
-  @Volatile private var channelId = ""
-
-  // We only want to attach the idle state handler one time
+  private val channelId = AtomicReference<String>(null)
   private val attached = AtomicBoolean(false)
-
-  private var closeOnWriteFailureListener: ChannelFutureListener? = null
+  private val closeOnWriteFailureListener = AtomicReference<ChannelFutureListener>(null)
 
   private fun ensureActivated(ctx: ChannelHandlerContext) {
     if (attached.compareAndSet(false, true)) {
@@ -61,22 +59,25 @@ internal constructor(
     onChannelActive(ctx)
   }
 
-  protected inline fun applyChannelId(block: () -> String) {
-    if (channelId.isBlank()) {
-      setChannelId(block())
-    }
+  private fun ensureChannelIdAtLeast(id: String): String {
+    return channelId.updateAndGet { if (it.isNullOrBlank()) id else it }
+  }
+
+  private fun ensureChannelIdAtLeast(block: () -> String): String {
+    return channelId.updateAndGet { if (it.isNullOrBlank()) block() else it }
+  }
+
+  protected fun applyChannelId(block: () -> String) {
+    ensureChannelIdAtLeast(block)
   }
 
   @CheckResult
   protected fun getChannelId(): String {
-    if (channelId.isBlank()) {
-      setChannelId("CHANNEL-UNKNOWN")
-    }
-    return channelId
+    return ensureChannelIdAtLeast(NO_CHANNEL_ID)
   }
 
   protected fun setChannelId(id: String) {
-    channelId = id
+    ensureChannelIdAtLeast(id)
   }
 
   /**
@@ -86,17 +87,20 @@ internal constructor(
   protected fun ChannelFuture.closeOnWriteFailure(ctx: ChannelHandlerContext): ChannelFuture {
     val self = this
 
-    val listener =
-        closeOnWriteFailureListener
-            ?: ChannelFutureListener { future ->
-              if (!future.isSuccess) {
-                Timber.e(future.cause()) {
-                  "(${getChannelId()}) Write failed, close"
-                }
-                ctx.flushAndClose()
-              }
+    val listener = closeOnWriteFailureListener.updateAndGet { prev ->
+      if (prev == null) {
+        return@updateAndGet ChannelFutureListener { future ->
+          if (!future.isSuccess) {
+            Timber.e(future.cause()) {
+              "(${getChannelId()}) Write failed, close"
             }
-                .also { closeOnWriteFailureListener = it }
+            ctx.flushAndClose()
+          }
+        }
+      }
+
+      return@updateAndGet prev
+    }
 
     return self.addListener(listener)
   }
@@ -171,7 +175,7 @@ internal constructor(
     } finally {
 
       // Reset channel ID after inactive
-      channelId = ""
+      channelId.set(null)
 
       super.channelInactive(ctx)
     }
@@ -195,6 +199,7 @@ internal constructor(
 
   companion object {
 
+    private const val NO_CHANNEL_ID = "CHANNEL-UNKNOWN"
     private const val BYTES_SIZE_IPV4: Int = 4
     private const val BYTES_SIZE_IPV6: Int = 16
 
