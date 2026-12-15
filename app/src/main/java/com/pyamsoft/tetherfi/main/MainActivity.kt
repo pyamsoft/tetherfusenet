@@ -87,7 +87,7 @@ class MainActivity : ComponentActivity() {
                         "Faster startup when mobile data network is preferred.",
                     )
                     bugfix(
-                      "Fix a tiny edge case where a rejected connection could still access the server for a single millisecond.",
+                        "Fix a tiny edge case where a rejected connection could still access the server for a single millisecond.",
                     )
                   }
                 },
