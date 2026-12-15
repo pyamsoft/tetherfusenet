@@ -84,11 +84,8 @@ class MainActivity : ComponentActivity() {
 
                   override val changelog = buildChangeLog {
                     bugfix(
-                        "Fix one badly configured client being able to connection drop all other clients.",
+                        "Faster startup when mobile data network is preferred.",
                     )
-                    bugfix("Fix missing host headers crashing the HTTP handler")
-                    bugfix("Prevent clients from attempting to connect to the device localhost")
-                    bugfix("Support SOCKS4A connections on a dual-stack or IPv6 network")
                   }
                 },
         )
