@@ -70,7 +70,21 @@ internal constructor(
     val self = this
     val local = self.localAddress().cast<InetSocketAddress>()?.address ?: return false
     val remote = self.remoteAddress().cast<InetSocketAddress>()?.address ?: return false
-    return local == remote
+
+    // Stop connections accessing 127.0.0.1 over the proxy and 192.168.49.1
+    return local.isBlockedLocalDestination() ||
+        remote.isBlockedLocalDestination() ||
+        local == remote
+  }
+
+  private fun Channel.dropConnection(promise: ChannelPromise, cause: Throwable) {
+    val self = this
+
+    // Close the channel first
+    self.close()
+
+    // Then once the channel is closed, tell the client
+    promise.tryFailure(cause)
   }
 
   private fun Channel.connectTo(promise: ChannelPromise, address: InetSocketAddress) {
@@ -81,8 +95,7 @@ internal constructor(
     val resolved = address.address
     if (resolved == null || resolved.isBlockedLocalDestination()) {
       Timber.w { "DROP: Refusing to connect to blocked local address: $address" }
-      self.close()
-      promise.tryFailure(ConnectException("Blocked local address: $address"))
+      self.dropConnection(promise, ConnectException("Blocked local address: $address"))
       return
     }
 
@@ -90,14 +103,12 @@ internal constructor(
       if (connectFuture.isSuccess) {
         if (self.isConnectedToSelf()) {
           Timber.w { "DROP: Refusing connection to the device itself: $address" }
-          self.close()
-          promise.tryFailure(ConnectException("Blocked self address: $address"))
+          self.dropConnection(promise, ConnectException("Blocked self address: $address"))
         } else {
           promise.trySuccess()
         }
       } else {
-        self.close()
-        promise.tryFailure(connectFuture.cause())
+        self.dropConnection(promise, connectFuture.cause())
       }
     }
   }
@@ -122,8 +133,7 @@ internal constructor(
     try {
       eventLoop.runInEventLoop {
         if (resolved == null) {
-          self.close()
-          promise.tryFailure(UnknownHostException(hostName))
+          self.dropConnection(promise, UnknownHostException(hostName))
           return@runInEventLoop
         }
 
@@ -134,8 +144,7 @@ internal constructor(
       }
     } catch (@LintIgnoreTooGenericExceptionCaught e: Throwable) {
       Timber.e(e) { "Error during eventLoop execution submission" }
-      self.close()
-      promise.tryFailure(e)
+      self.dropConnection(promise, e)
     }
   }
 
@@ -161,8 +170,7 @@ internal constructor(
 
     registerFuture.addListener {
       if (!registerFuture.isSuccess) {
-        bootstrapChannel.close()
-        promise.tryFailure(registerFuture.cause())
+        bootstrapChannel.dropConnection(promise, registerFuture.cause())
         return@addListener
       }
 
@@ -191,8 +199,7 @@ internal constructor(
               if (throwable !is CancellationException) {
                 Timber.e(throwable) { "Error during channel creation" }
               }
-              bootstrapChannel.close()
-              promise.tryFailure(throwable)
+              bootstrapChannel.dropConnection(promise, throwable)
             }
           }
     }
