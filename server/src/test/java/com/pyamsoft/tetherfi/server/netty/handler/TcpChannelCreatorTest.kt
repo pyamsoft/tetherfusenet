@@ -45,43 +45,44 @@ class TcpChannelCreatorTest {
    * The handlers only string-check hostnames, so the creator must refuse a name that resolves to
    * the device itself
    */
-  private suspend fun assertRefused(hostName: String)  = withContext(context = EmptyCoroutineContext){
-    val workerGroup = MultiThreadIoEventLoopGroup(NioIoHandler.newFactory())
-    try {
-      ServerSocket().use { server ->
-        server.bind(InetSocketAddress(InetAddress.getLoopbackAddress(), 0))
-        server.soTimeout = ACCEPT_TIMEOUT_MS
+  private suspend fun assertRefused(hostName: String) =
+      withContext(context = EmptyCoroutineContext) {
+        val workerGroup = MultiThreadIoEventLoopGroup(NioIoHandler.newFactory())
+        try {
+          ServerSocket().use { server ->
+            server.bind(InetSocketAddress(InetAddress.getLoopbackAddress(), 0))
+            server.soTimeout = ACCEPT_TIMEOUT_MS
 
-        val creator =
-            TcpChannelCreator(
-                scope = this,
-                dispatchers = AppDispatchers.create(),
-                socketTagger = {},
-                resolveAndroidPreferredNetwork = {null},
-            )
+            val creator =
+                TcpChannelCreator(
+                    scope = this,
+                    dispatchers = AppDispatchers.create(),
+                    socketTagger = {},
+                    resolveAndroidPreferredNetwork = { null },
+                )
 
-        val future =
-            creator.connect(
-                hostName = hostName,
-                port = server.localPort,
-                eventLoop = workerGroup.next(),
-                onChannelInitialized = {},
-            )
+            val future =
+                creator.connect(
+                    hostName = hostName,
+                    port = server.localPort,
+                    eventLoop = workerGroup.next(),
+                    onChannelInitialized = {},
+                )
 
-        val done = CompletableDeferred<Unit>()
-        future.addListener { done.complete(Unit) }
-        done.await()
+            val done = CompletableDeferred<Unit>()
+            future.addListener { done.complete(Unit) }
+            done.await()
 
-        assertFalse(future.isSuccess)
-        assertIs<ConnectException>(future.cause())
+            assertFalse(future.isSuccess)
+            assertIs<ConnectException>(future.cause())
 
-        // Nothing ever reached the local listener
-        assertFailsWith<SocketTimeoutException> { server.accept() }
+            // Nothing ever reached the local listener
+            assertFailsWith<SocketTimeoutException> { server.accept() }
+          }
+        } finally {
+          workerGroup.shutdownGracefully()
+        }
       }
-    } finally {
-      workerGroup.shutdownGracefully()
-    }
-  }
 
   @Test
   fun `test TCP connect refuses a hostname that resolves to loopback`() = runBlockingWithDelays {

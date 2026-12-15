@@ -81,8 +81,8 @@ internal constructor(
     val resolved = address.address
     if (resolved == null || resolved.isBlockedLocalDestination()) {
       Timber.w { "DROP: Refusing to connect to blocked local address: $address" }
-      promise.tryFailure(ConnectException("Blocked local address: $address"))
       self.close()
+      promise.tryFailure(ConnectException("Blocked local address: $address"))
       return
     }
 
@@ -90,14 +90,14 @@ internal constructor(
       if (connectFuture.isSuccess) {
         if (self.isConnectedToSelf()) {
           Timber.w { "DROP: Refusing connection to the device itself: $address" }
-          promise.tryFailure(ConnectException("Blocked self address: $address"))
           self.close()
+          promise.tryFailure(ConnectException("Blocked self address: $address"))
         } else {
           promise.trySuccess()
         }
       } else {
-        promise.tryFailure(connectFuture.cause())
         self.close()
+        promise.tryFailure(connectFuture.cause())
       }
     }
   }
@@ -122,8 +122,8 @@ internal constructor(
     try {
       eventLoop.runInEventLoop {
         if (resolved == null) {
-          promise.tryFailure(UnknownHostException(hostName))
           self.close()
+          promise.tryFailure(UnknownHostException(hostName))
           return@runInEventLoop
         }
 
@@ -134,8 +134,8 @@ internal constructor(
       }
     } catch (@LintIgnoreTooGenericExceptionCaught e: Throwable) {
       Timber.e(e) { "Error during eventLoop execution submission" }
-      promise.tryFailure(e)
       self.close()
+      promise.tryFailure(e)
     }
   }
 
@@ -161,8 +161,8 @@ internal constructor(
 
     registerFuture.addListener {
       if (!registerFuture.isSuccess) {
-        promise.tryFailure(registerFuture.cause())
         bootstrapChannel.close()
+        promise.tryFailure(registerFuture.cause())
         return@addListener
       }
 
@@ -191,8 +191,8 @@ internal constructor(
               if (throwable !is CancellationException) {
                 Timber.e(throwable) { "Error during channel creation" }
               }
-              promise.tryFailure(throwable)
               bootstrapChannel.close()
+              promise.tryFailure(throwable)
             }
           }
     }
