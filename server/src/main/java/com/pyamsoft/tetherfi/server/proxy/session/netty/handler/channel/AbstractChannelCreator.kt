@@ -77,7 +77,10 @@ internal constructor(
         local == remote
   }
 
-  private fun Channel.dropConnection(promise: ChannelPromise, cause: Throwable) {
+  private fun Channel.dropConnection(
+      promise: ChannelPromise,
+      cause: Throwable,
+  ) {
     val self = this
 
     // Close the channel first
@@ -87,7 +90,10 @@ internal constructor(
     promise.tryFailure(cause)
   }
 
-  private fun Channel.connectTo(promise: ChannelPromise, address: InetSocketAddress) {
+  private fun Channel.connectTo(
+      promise: ChannelPromise,
+      address: InetSocketAddress,
+  ) {
     val self = this
 
     // Hostnames are only checked as strings before we get here, so a name that resolves to the
