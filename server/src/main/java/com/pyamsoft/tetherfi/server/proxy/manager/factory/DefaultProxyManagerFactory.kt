@@ -27,7 +27,6 @@ import com.pyamsoft.tetherfi.server.clients.AllowedClients
 import com.pyamsoft.tetherfi.server.clients.BlockedClients
 import com.pyamsoft.tetherfi.server.clients.ClientResolver
 import com.pyamsoft.tetherfi.server.network.SocketBinder
-import com.pyamsoft.tetherfi.server.proxy.SharedProxy
 import com.pyamsoft.tetherfi.server.proxy.SocketTagger
 import com.pyamsoft.tetherfi.server.proxy.manager.ProxyManager
 import com.pyamsoft.tetherfi.server.proxy.manager.netty.NettyDelegatingProxyManager
@@ -79,21 +78,17 @@ internal constructor(
   }
 
   override suspend fun create(
-      type: SharedProxy.Type,
       info: BroadcastNetworkStatus.ConnectionInfo.Connected,
       port: Int,
       isHttpEnabled: Boolean,
       isSocksEnabled: Boolean,
   ): ProxyManager =
       withContext(context = dispatchers.default) {
-        return@withContext when (type) {
-          SharedProxy.Type.NETTY ->
               createNetty(
                   info = info,
                   isHttpEnabled = isHttpEnabled,
                   isSocksEnabled = isSocksEnabled,
                   port = port,
               )
-        }
       }
 }

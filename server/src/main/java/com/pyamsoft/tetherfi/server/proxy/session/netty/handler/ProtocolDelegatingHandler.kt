@@ -53,9 +53,9 @@ private constructor(
     private val clientResolver: ClientResolver,
     private val serverSocketTimeout: ServerSocketTimeout,
     private val dispatchers: AppDispatchers,
-    private val tcpSocketCreator: ChannelCreator,
     // IF this is NULL, SOCKS is not enabled
     private val udpSocketCreators: UdpChannelCreators?,
+    tcpSocketCreator: ChannelCreator,
     blockedClients: BlockedClients,
 ) : ByteToMessageDecoder() {
 

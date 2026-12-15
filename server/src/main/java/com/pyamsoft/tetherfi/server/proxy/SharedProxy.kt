@@ -27,8 +27,4 @@ interface SharedProxy : Server {
       lock: Locker.Lock,
       connectionStatus: Flow<BroadcastNetworkStatus.ConnectionInfo>,
   )
-
-  enum class Type {
-    NETTY,
-  }
 }

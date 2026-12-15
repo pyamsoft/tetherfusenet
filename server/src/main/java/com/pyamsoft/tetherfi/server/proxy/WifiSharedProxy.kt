@@ -76,24 +76,12 @@ internal constructor(
 
   private val overallState = MutableStateFlow(ProxyState())
 
-  private fun adjustState(type: SharedProxy.Type, ready: Boolean) {
-    overallState.update { s ->
-      when (type) {
-        SharedProxy.Type.NETTY -> s.copy(netty = ready)
-      }
-    }
-  }
-
-  private fun readyState(type: SharedProxy.Type) {
-    adjustState(type, ready = true)
-  }
-
-  private fun unreadyState(type: SharedProxy.Type) {
-    adjustState(type, ready = false)
+  private fun readyState(ready: Boolean) {
+    overallState.update { it.copy(ready = ready) }
   }
 
   private fun resetState() {
-    overallState.update { it.copy(netty = false) }
+    readyState(ready = false)
   }
 
   private suspend fun shutdownProxyServerWithCause(e: Throwable) {
@@ -102,13 +90,12 @@ internal constructor(
     shutdownBus.emit(ServerShutdownEvent(throwable = e))
   }
 
-  private suspend fun handleServerLoopError(e: Throwable, type: SharedProxy.Type) {
-    Timber.e(e) { "Error running server loop: ${type.name}" }
+  private suspend fun handleServerLoopError(e: Throwable) {
+    Timber.e(e) { "Error running server loop" }
     shutdownProxyServerWithCause(e)
   }
 
   private suspend fun beginProxyLoop(
-      type: SharedProxy.Type,
       lock: Locker.Lock,
       info: BroadcastNetworkStatus.ConnectionInfo.Connected,
       isHttpEnabled: Boolean,
@@ -120,11 +107,10 @@ internal constructor(
       val port = preferences.listenForPortChanges().first()
 
       Timber.d {
-        "${type.name} Begin proxy server loop: $info ($port)"
+        "Begin proxy server loop: $info ($port)"
       }
       factory
           .create(
-              type = type,
               info = info,
               port = port,
               isHttpEnabled = isHttpEnabled,
@@ -132,20 +118,20 @@ internal constructor(
           )
           .loop(
               lock = lock,
-              onOpened = { readyState(type) },
+              onOpened = { readyState(ready = true) },
               onClosing = {
                 // Closing, we mark as stopping early
                 status.set(RunningStatus.Stopping)
-                unreadyState(type)
+                readyState(ready = false)
               },
               onClosed = {
                 Timber.d { "Proxy Server is Done!" }
                 broadcastProxyStop()
               },
-              onError = { e -> e.ifNotCancellation { handleServerLoopError(e = e, type = type) } },
+              onError = { e -> e.ifNotCancellation { handleServerLoopError(e) } },
           )
     } catch (@LintIgnoreTooGenericExceptionCaught e: Throwable) {
-      e.ifNotCancellation { handleServerLoopError(e = e, type = type) }
+      e.ifNotCancellation { handleServerLoopError(e) }
     }
   }
 
@@ -171,7 +157,6 @@ internal constructor(
     } else {
       scope.launch(context = dispatchers.default) {
         beginProxyLoop(
-            type = SharedProxy.Type.NETTY,
             lock = lock,
             info = info,
             isHttpEnabled = isHttpEnabled,
@@ -282,6 +267,7 @@ internal constructor(
           //
           // This will suspend until the proxy server loop dies
           coroutineScope {
+            val scope = this
 
             // Watch the connection status for valid info
             connectionStatus.distinctUntilChanged().collect { info ->
@@ -306,7 +292,7 @@ internal constructor(
 
                     // Hold onto the job here so we can cancel it if we need to
                     proxyJob =
-                        launch(context = dispatchers.default) {
+                        scope.launch(context = dispatchers.default) {
                           startServer(
                               lock = lock,
                               info = info,
@@ -336,7 +322,7 @@ internal constructor(
                     // Assign kill timer when we first see EMPTY
                     if (killTimerJob == null) {
                       killTimerJob =
-                          launch(context = dispatchers.default) {
+                          scope.launch(context = dispatchers.default) {
                             delay(5.seconds)
 
                             Timber.w { "Connection has been EMPTY for too long!" }
@@ -394,12 +380,12 @@ internal constructor(
       }
 
   private data class ProxyState(
-      val netty: Boolean = false,
+      val ready: Boolean = false,
   ) {
 
     @CheckResult
     fun isReady(): Boolean {
-      return netty
+      return ready
     }
   }
 
