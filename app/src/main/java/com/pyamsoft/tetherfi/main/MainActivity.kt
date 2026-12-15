@@ -137,8 +137,8 @@ class MainActivity : ComponentActivity() {
 
   @Composable
   private fun ForcedSettingsScrollEvent(
-    allDestinations: List<MainView>,
-    pagerState: PagerState,
+      allDestinations: List<MainView>,
+      pagerState: PagerState,
   ) {
     val forceScrollToSettings = settingsLaunchWantsEmit.value
     if (forceScrollToSettings) {
@@ -148,8 +148,8 @@ class MainActivity : ComponentActivity() {
       }
 
       LaunchedEffect(
-        allDestinations,
-        pagerState,
+          allDestinations,
+          pagerState,
       ) {
         val settingsIndex = allDestinations.indexOfFirst { it == MainView.SETTINGS }
         if (settingsIndex >= 0) {
@@ -195,9 +195,7 @@ class MainActivity : ComponentActivity() {
             isDarkMode = theme.getSystemDarkMode(),
         )
         InstallPYDroidExtras(
-            modifier = Modifier
-              .fillUpToPortraitSize()
-              .widthIn(max = LANDSCAPE_MAX_WIDTH),
+            modifier = Modifier.fillUpToPortraitSize().widthIn(max = LANDSCAPE_MAX_WIDTH),
             appName = appName,
         )
         MainEntry(
