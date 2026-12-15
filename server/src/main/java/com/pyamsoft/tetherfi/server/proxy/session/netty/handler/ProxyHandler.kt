@@ -47,37 +47,32 @@ internal constructor(
     protected val dispatchers: AppDispatchers,
 ) : ChannelInboundHandlerAdapter() {
 
-  private val channelId = AtomicReference<String>(null)
-  private val attached = AtomicBoolean(false)
-  private val closeOnWriteFailureListener = AtomicReference<ChannelFutureListener>(null)
+@Volatile   private var channelId = ""
+  @Volatile private var attached = false
+  @Volatile private var closeOnWriteFailureListener: ChannelFutureListener? = null
 
   private fun ensureActivated(ctx: ChannelHandlerContext) {
-    if (attached.compareAndSet(false, true)) {
+    if (!attached) {
+      attached = true
       ctx.attachIdleStateHandler(serverSocketTimeout)
     }
 
     onChannelActive(ctx)
   }
 
-  private fun ensureChannelIdAtLeast(id: String): String {
-    return channelId.updateAndGet { if (it.isNullOrBlank()) id else it }
-  }
-
-  private fun ensureChannelIdAtLeast(block: () -> String): String {
-    return channelId.updateAndGet { if (it.isNullOrBlank()) block() else it }
-  }
-
   protected fun applyChannelId(block: () -> String) {
-    ensureChannelIdAtLeast(block)
+    if (channelId.isBlank()) {
+      channelId = block()
+    }
   }
 
   @CheckResult
   protected fun getChannelId(): String {
-    return ensureChannelIdAtLeast(NO_CHANNEL_ID)
+    return channelId
   }
 
   protected fun setChannelId(id: String) {
-    ensureChannelIdAtLeast(id)
+    channelId = id
   }
 
   /**
@@ -87,20 +82,15 @@ internal constructor(
   protected fun ChannelFuture.closeOnWriteFailure(ctx: ChannelHandlerContext): ChannelFuture {
     val self = this
 
-    val listener = closeOnWriteFailureListener.updateAndGet { prev ->
-      if (prev == null) {
-        return@updateAndGet ChannelFutureListener { future ->
+    val listener = closeOnWriteFailureListener ?:
+        ChannelFutureListener { future ->
           if (!future.isSuccess) {
             Timber.e(future.cause()) {
               "(${getChannelId()}) Write failed, close"
             }
             ctx.flushAndClose()
           }
-        }
-      }
-
-      return@updateAndGet prev
-    }
+        }.also { closeOnWriteFailureListener = it }
 
     return self.addListener(listener)
   }
@@ -175,7 +165,7 @@ internal constructor(
     } finally {
 
       // Reset channel ID after inactive
-      channelId.set(null)
+      channelId = ""
 
       super.channelInactive(ctx)
     }
@@ -198,8 +188,6 @@ internal constructor(
   }
 
   companion object {
-
-    private const val NO_CHANNEL_ID = "CHANNEL-UNKNOWN"
     private const val BYTES_SIZE_IPV4: Int = 4
     private const val BYTES_SIZE_IPV6: Int = 16
 
