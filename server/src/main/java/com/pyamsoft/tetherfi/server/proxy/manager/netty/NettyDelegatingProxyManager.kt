@@ -51,15 +51,15 @@ internal constructor(
         port = port,
     ) {
 
-    override fun CoroutineScope.provideProxy(
-        hostName: String,
-        port: Int,
-        onOpened: suspend () -> Unit,
-        onClosing: suspend () -> Unit,
-        onClosed: () -> Unit,
-        onError: suspend (Throwable) -> Unit,
-        resolveAndroidPreferredNetwork: () -> Network?
-    ): SuspendingNettyProxy {
+  override fun CoroutineScope.provideProxy(
+      hostName: String,
+      port: Int,
+      onOpened: suspend () -> Unit,
+      onClosing: suspend () -> Unit,
+      onClosed: () -> Unit,
+      onError: suspend (Throwable) -> Unit,
+      resolveAndroidPreferredNetwork: () -> Network?,
+  ): SuspendingNettyProxy {
     return SuspendingNettyDelegatingProxy(
         host = hostName,
         port = port,
@@ -72,7 +72,7 @@ internal constructor(
         isSocksEnabled = isSocksEnabled,
         dispatchers = dispatchers,
         serverSocketTimeout = serverSocketTimeout,
-        resolveAndroidPreferredNetwork =  resolveAndroidPreferredNetwork,
+        resolveAndroidPreferredNetwork = resolveAndroidPreferredNetwork,
         onOpened = { launch { onOpened() } },
         onClosing = { launch { onClosing() } },
         onClosed = { onClosed() },

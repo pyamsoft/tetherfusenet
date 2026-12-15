@@ -50,7 +50,7 @@ private constructor(
     private val isDebug: Boolean,
     private val isHttpEnabled: Boolean,
     private val clientResolver: ClientResolver,
-  // IF this is NULL, SOCKS is not enabled
+    // IF this is NULL, SOCKS is not enabled
     private val udpSocketCreators: UdpChannelCreators?,
     allowedClients: AllowedClients,
     serverSocketTimeout: ServerSocketTimeout,

@@ -28,7 +28,7 @@ internal constructor(
     scope: CoroutineScope,
     dispatchers: AppDispatchers,
     socketTagger: SocketTagger,
-    resolveAndroidPreferredNetwork: ()-> Network?,
+    resolveAndroidPreferredNetwork: () -> Network?,
 ) :
     AbstractChannelCreator<SocketChannel>(
         scope = scope,

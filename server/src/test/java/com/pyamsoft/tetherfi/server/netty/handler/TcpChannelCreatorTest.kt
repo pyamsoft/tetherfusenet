@@ -118,7 +118,7 @@ class TcpChannelCreatorTest {
                 scope = this,
                 dispatchers = AppDispatchers.create(),
                 socketTagger = {},
-              resolveAndroidPreferredNetwork = {null},
+                resolveAndroidPreferredNetwork = { null },
             )
 
         val future =

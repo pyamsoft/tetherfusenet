@@ -84,11 +84,11 @@ internal constructor(
       isSocksEnabled: Boolean,
   ): ProxyManager =
       withContext(context = dispatchers.default) {
-              createNetty(
-                  info = info,
-                  isHttpEnabled = isHttpEnabled,
-                  isSocksEnabled = isSocksEnabled,
-                  port = port,
-              )
+        createNetty(
+            info = info,
+            isHttpEnabled = isHttpEnabled,
+            isSocksEnabled = isSocksEnabled,
+            port = port,
+        )
       }
 }

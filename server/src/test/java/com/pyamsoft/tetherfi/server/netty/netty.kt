@@ -226,7 +226,7 @@ internal object TestSetup {
             scope = scope,
             dispatchers = dispatchers,
             socketTagger = socketTagger,
-            resolveAndroidPreferredNetwork = {null},
+            resolveAndroidPreferredNetwork = { null },
         )
 
     val udpSocketCreator =
@@ -234,7 +234,7 @@ internal object TestSetup {
             scope = scope,
             dispatchers = dispatchers,
             socketTagger = socketTagger,
-          resolveAndroidPreferredNetwork = {null},
+            resolveAndroidPreferredNetwork = { null },
         )
 
     val channel =
@@ -334,7 +334,6 @@ internal object TestSetup {
             clientResolver = resolver,
             isDebug = true,
             socketTagger = socketTagger,
-            androidPreferredNetwork = null,
             isHttpEnabled = true,
             isSocksEnabled = true,
             serverSocketTimeout = ServerSocketTimeout.Defaults.BALANCED,
@@ -343,6 +342,7 @@ internal object TestSetup {
             onClosing = { closingCount.inc() },
             onClosed = { closedCount.inc() },
             onError = { errorCount.inc() },
+            resolveAndroidPreferredNetwork = { null },
         )
 
     withLogging(

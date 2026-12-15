@@ -101,7 +101,7 @@ internal constructor(
                       scope = scope,
                       dispatchers = dispatchers,
                       socketTagger = socketTagger,
-                    resolveAndroidPreferredNetwork = resolveAndroidPreferredNetwork,
+                      resolveAndroidPreferredNetwork = resolveAndroidPreferredNetwork,
                   ),
           )
     }
@@ -111,7 +111,7 @@ internal constructor(
             scope = scope,
             dispatchers = dispatchers,
             socketTagger = socketTagger,
-          resolveAndroidPreferredNetwork = resolveAndroidPreferredNetwork,
+            resolveAndroidPreferredNetwork = resolveAndroidPreferredNetwork,
         )
   }
 

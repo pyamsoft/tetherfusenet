@@ -48,13 +48,13 @@ protected constructor(
         coroutineScope {
           val server =
               provideProxy(
-                hostName =  hostConnection.hostName,
-                port = port,
+                  hostName = hostConnection.hostName,
+                  port = port,
                   onOpened = onOpened,
                   onClosing = onClosing,
                   onClosed = onClosed,
                   onError = onError,
-                resolveAndroidPreferredNetwork = { binder.resolvePreferredNetwork() },
+                  resolveAndroidPreferredNetwork = { binder.resolvePreferredNetwork() },
               )
 
           Timber.d { "Netty server started: ${hostConnection.hostName} $port" }
@@ -70,12 +70,12 @@ protected constructor(
 
   @CheckResult
   protected abstract fun CoroutineScope.provideProxy(
-    hostName: String,
-    port: Int,
+      hostName: String,
+      port: Int,
       onOpened: suspend () -> Unit,
       onClosing: suspend () -> Unit,
       onClosed: () -> Unit,
       onError: suspend (Throwable) -> Unit,
-    resolveAndroidPreferredNetwork: () -> Network?,
+      resolveAndroidPreferredNetwork: () -> Network?,
   ): SuspendingNettyProxy
 }
