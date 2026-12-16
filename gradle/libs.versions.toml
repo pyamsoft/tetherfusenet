@@ -49,7 +49,7 @@ coil = "3.7.0"
 ktfmt = "0.65.1"
 spotless = "8.12.0"
 jdkDesugar = "2.1.5"
-caupain = "1.11.2"
+caupain = "1.12.0"
 detekt = "2.0.0-alpha.8"
 hotswan = "2.4.1"
 
