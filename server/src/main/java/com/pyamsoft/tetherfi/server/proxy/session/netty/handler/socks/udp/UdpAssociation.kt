@@ -32,6 +32,7 @@ import java.util.concurrent.atomic.AtomicReference
 @LintIgnoreTooManyFunctions
 internal class UdpAssociation
 internal constructor(
+    private val serverAddress: InetSocketAddress,
     private val tcpControlAddress: InetSocketAddress,
     private val upstreamChannel: Channel,
     private val clientChannel: Channel,
@@ -55,6 +56,11 @@ internal constructor(
   @CheckResult
   fun controlAddress(): InetAddress {
     return tcpControlAddress.address
+  }
+
+  @CheckResult
+  fun serverAddress(): InetAddress {
+    return serverAddress.address
   }
 
   @CheckResult

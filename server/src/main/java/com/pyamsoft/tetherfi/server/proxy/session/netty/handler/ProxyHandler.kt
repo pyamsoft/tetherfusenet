@@ -24,7 +24,6 @@ import com.pyamsoft.pydroid.util.AppDispatchers
 import com.pyamsoft.tetherfi.core.Timber
 import com.pyamsoft.tetherfi.server.ServerSocketTimeout
 import com.pyamsoft.tetherfi.server.clients.TetherClient
-import com.pyamsoft.tetherfi.server.isIpAddress
 import io.netty.channel.Channel
 import io.netty.channel.ChannelFuture
 import io.netty.channel.ChannelFutureListener
@@ -188,106 +187,24 @@ internal constructor(
   }
 
   companion object {
-    private const val BYTES_SIZE_IPV4: Int = 4
-    private const val BYTES_SIZE_IPV6: Int = 16
-
     private const val CONNECTION_RESET_MESSAGE = "Connection reset by peer"
-
-    private const val IPV4_LOCALHOST_BYTE_IDENTIFIER = 127.toByte()
-    private val IPV6_LOCALHOST_BYTE_ARRAY =
-        byteArrayOf(
-            // First four
-            0,
-            0,
-            0,
-            0,
-            // Second four
-            0,
-            0,
-            0,
-            0,
-            // third four
-            0,
-            0,
-            0,
-            0,
-            // blah blah blah 1 right?
-            0,
-            0,
-            0,
-            1,
-        )
 
     @JvmStatic protected val VALID_PORT_RANGE = 1..65535
 
-    @CheckResult
-    private fun isByteAddressLocalhostAddress(bytes: ByteArray): Boolean {
-      if (bytes.contentEquals(NetUtil.LOCALHOST4.address)) {
-        return true
-      }
-
-      if (bytes.contentEquals(NetUtil.LOCALHOST6.address)) {
-        return true
-      }
-
-      return when (bytes.size) {
-        // IPv4 - is this a 127.X.X.X
-        BYTES_SIZE_IPV4 -> bytes[0] == IPV4_LOCALHOST_BYTE_IDENTIFIER
-        // IPv6 - is this ::1 (covered by the if statement but just in case this logic changes in
-        // the future?)
-        BYTES_SIZE_IPV6 -> bytes.contentEquals(IPV6_LOCALHOST_BYTE_ARRAY)
-        // What the fuck lol
-        else -> false
-      }
-    }
-
-    /** Block localhost and localdomain addressing */
-    @CheckResult
-    private fun isLocalBlockedAddress(ipLiteral: String): Boolean {
-      val bytes = NetUtil.createByteArrayFromIpAddressString(ipLiteral)
-      if (bytes == null) {
-        // Was not a valid ip address
-        Timber.w { "Not a valid IP address: $ipLiteral" }
-        return false
-      }
-
-      // Fast compare
-      if (isByteAddressLocalhostAddress(bytes)) {
-        return true
-      }
-
-      // Otherwise slower compare
-      // NON-BLOCKING :)
-      val address = InetAddress.getByAddress(bytes)
-
-      return isBlockedLocalAddress(address)
-    }
-
-    /** No loopback, no wildcard */
     @JvmStatic
     @CheckResult
-    protected fun isBlockedLocalAddress(address: InetAddress): Boolean {
-      return address.isBlockedLocalDestination()
-    }
-
-    /** Sending traffic to the localhost is NOT a valid destination */
-    @JvmStatic
-    @CheckResult
-    protected fun isBlockedLocalAddress(hostOrIp: String): Boolean {
-      // Reject "localhost"
-      if (hostOrIp.equals("localhost", ignoreCase = true)) {
+    protected fun isBlockedLocalAddress(
+        localAddress: InetAddress,
+        remoteAddress: InetAddress,
+    ): Boolean {
+      //  Destination can not target localhost
+      if (remoteAddress.isBlockedLocalDestination()) {
         return true
       }
 
-      // Reject ".localdomain"
-      if (hostOrIp.equals("localhost.localdomain", ignoreCase = true)) {
+      // Destination can not target the hotspot host itself
+      if (isConnectedToHotspotHost(localAddress, remoteAddress)) {
         return true
-      }
-
-      // Only check IP literals — hostname DNS resolution happens inside Netty at connect time
-      val isLiteralIpAddress = isIpAddress(hostOrIp)
-      if (isLiteralIpAddress) {
-        return isLocalBlockedAddress(hostOrIp)
       }
 
       // TODO(Peter): Do we want to check hostnames here?
@@ -295,6 +212,13 @@ internal constructor(
       //              No? since we are just dealing with DNS
       //              Do we really care that much?
       return false
+    }
+
+    @JvmStatic
+    @CheckResult
+    protected fun isBlockedLocalAddress(localAddress: InetAddress, dstHostOrIp: String): Boolean {
+      val remoteAddress: InetAddress? = NetUtil.createInetAddressFromIpAddressString(dstHostOrIp)
+      return remoteAddress != null && isBlockedLocalAddress(localAddress, remoteAddress)
     }
 
     @JvmStatic

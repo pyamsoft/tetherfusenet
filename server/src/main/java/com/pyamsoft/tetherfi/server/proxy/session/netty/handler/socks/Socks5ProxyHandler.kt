@@ -230,6 +230,7 @@ internal constructor(
 
     val udpAssoc =
         UdpAssociation(
+            serverAddress = serverAddress,
             client = client,
             tcpControlAddress = tcpControlAddress,
             clientChannel = udpRelay,

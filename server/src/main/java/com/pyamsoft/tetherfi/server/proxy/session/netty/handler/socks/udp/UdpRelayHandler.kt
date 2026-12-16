@@ -108,7 +108,7 @@ private constructor(
       destination: InetSocketAddress,
       association: UdpAssociation,
   ) {
-    if (isBlockedLocalAddress(destination.address)) {
+    if (isBlockedLocalAddress(association.serverAddress(), destination.address)) {
       Timber.w { "($channelId) DROP: Blocked local address: $destination" }
       dropPacket(retainedData)
       return

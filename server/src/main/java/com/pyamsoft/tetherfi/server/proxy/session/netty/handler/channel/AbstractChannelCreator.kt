@@ -22,6 +22,7 @@ import com.pyamsoft.pydroid.core.cast
 import com.pyamsoft.pydroid.util.AppDispatchers
 import com.pyamsoft.tetherfi.core.Timber
 import com.pyamsoft.tetherfi.server.proxy.session.netty.handler.isBlockedLocalDestination
+import com.pyamsoft.tetherfi.server.proxy.session.netty.handler.isConnectedToHotspotHost
 import com.pyamsoft.tetherfi.server.proxy.session.netty.handler.resolveDnsAddress
 import com.pyamsoft.tetherfi.server.proxy.session.netty.handler.runInEventLoop
 import io.netty.bootstrap.Bootstrap
@@ -68,13 +69,12 @@ internal constructor(
   @CheckResult
   private fun Channel.isConnectedToSelf(): Boolean {
     val self = this
+
     val local = self.localAddress().cast<InetSocketAddress>()?.address ?: return false
     val remote = self.remoteAddress().cast<InetSocketAddress>()?.address ?: return false
 
     // Stop connections accessing 127.0.0.1 over the proxy and 192.168.49.1
-    return local.isBlockedLocalDestination() ||
-        remote.isBlockedLocalDestination() ||
-        local == remote
+    return isConnectedToHotspotHost(local, remote)
   }
 
   private fun Channel.dropConnection(

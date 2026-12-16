@@ -102,6 +102,12 @@ internal fun InetAddress.isBlockedLocalDestination(): Boolean {
 }
 
 @CheckResult
+internal fun isConnectedToHotspotHost(local: InetAddress, remote: InetAddress): Boolean {
+  // Stop connections accessing 127.0.0.1 over the proxy and 192.168.49.1
+  return local.isBlockedLocalDestination() || remote.isBlockedLocalDestination() || local == remote
+}
+
+@CheckResult
 internal fun Int.zeroOrAmountAsLong(): Long {
   // TODO can we avoid the cast to long
   return if (this <= 0) 0L else this.toLong()

@@ -254,14 +254,21 @@ private constructor(
       }
     }
 
+    val serverChannel = ctx.channel()
+    val localAddress = serverChannel.localAddress().cast<InetSocketAddress>()
+    if (localAddress == null) {
+      Timber.w { "($channelId) DROP: $tag localAddress IP is NULL" }
+      sendErrorAndClose(ctx, msg)
+      return
+    }
+
     // Don't allow sending messages to local destinations
-    if (isBlockedLocalAddress(parsed.resolvedHostName)) {
+    if (isBlockedLocalAddress(localAddress.address, parsed.resolvedHostName)) {
       Timber.w { "($channelId) DROP: $tag Blocked local address: ${parsed.resolvedHostName}" }
       sendErrorAndClose(ctx, msg)
       return
     }
 
-    val serverChannel = ctx.channel()
     val remoteClient = serverChannel.remoteAddress().cast<InetSocketAddress>()
     if (remoteClient == null) {
       Timber.w { "($channelId) DROP: $tag remoteClient IP is NULL" }
@@ -448,14 +455,21 @@ private constructor(
       return
     }
 
+    val serverChannel = ctx.channel()
+    val localAddress = serverChannel.localAddress().cast<InetSocketAddress>()
+    if (localAddress == null) {
+      Timber.w { "($channelId) DROP: $tag localAddress IP is NULL" }
+      sendErrorAndClose(ctx, msg)
+      return
+    }
+
     // Don't allow sending messages to local destinations
-    if (isBlockedLocalAddress(parsed.resolvedHostName)) {
+    if (isBlockedLocalAddress(localAddress.address, parsed.resolvedHostName)) {
       Timber.w { "($channelId) DROP: $tag Blocked local address: ${parsed.resolvedHostName}" }
       sendErrorAndClose(ctx, msg)
       return
     }
 
-    val serverChannel = ctx.channel()
     val remoteClient = serverChannel.remoteAddress().cast<InetSocketAddress>()
     if (remoteClient == null) {
       Timber.w { "($channelId) DROP: $tag remoteClient IP is NULL" }
