@@ -159,13 +159,6 @@ internal constructor(
       return
     }
 
-    val remoteClient = serverChannel.remoteAddress().cast<InetSocketAddress>()
-    if (remoteClient == null) {
-      Timber.w { "($channelId) DROP: $tag remoteClient IP is NULL" }
-      sendFailureAndClose(ctx, msg)
-      return
-    }
-
     val client = getTetherClient(ctx)
     if (client == null) {
       Timber.w { "($channelId) DROP: $tag TetherClient is NULL" }
