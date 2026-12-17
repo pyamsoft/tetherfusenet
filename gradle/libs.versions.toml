@@ -40,7 +40,7 @@ composeMaterial3 = "1.5.0"
 
 # Google
 dagger = "2.61"
-ksp = "2.3.15"
+ksp = "2.3.16"
 
 # Images
 coil = "3.7.0"
@@ -51,7 +51,7 @@ spotless = "8.12.0"
 jdkDesugar = "2.1.5"
 caupain = "1.12.0"
 detekt = "2.0.0-alpha.8"
-hotswan = "2.4.1"
+hotswan = "2.4.2"
 
 # Testing
 junit = "4.13.2"
