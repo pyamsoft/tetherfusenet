@@ -140,6 +140,7 @@ class Socks5UdpAssociateTest {
   private suspend fun awaitRelayClosed(relay: InetSocketAddress) {
     while (true) {
       try {
+        @Suppress("BlockingMethodInNonBlockingContext")
         DatagramSocket(InetSocketAddress(relay.port)).close()
         return
       } catch (_: BindException) {
