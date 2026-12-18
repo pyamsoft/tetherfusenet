@@ -21,7 +21,6 @@ import androidx.compose.animation.CapturedAnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
@@ -48,33 +47,26 @@ fun rememberAllDestinations(): List<MainView> {
 
 @Composable
 fun MainNavigationBar(
-    modifier: Modifier = Modifier,
     pagerState: PagerState,
     allDestinations: List<MainView>,
     onDestinationChanged: (MainView) -> Unit,
 ) {
   val currentPage = pagerState.currentPage
-  Row(
-      modifier = modifier.fillMaxWidth(),
-      horizontalArrangement = Arrangement.SpaceEvenly,
-      verticalAlignment = Alignment.CenterVertically,
-  ) {
-    for (index in allDestinations.indices) {
-      val tab = allDestinations[index]
-      val isSelected =
-          remember(
-              index,
-              currentPage,
-          ) {
-            index == currentPage
-          }
+  for (index in allDestinations.indices) {
+    val tab = allDestinations[index]
+    val isSelected =
+        remember(
+            index,
+            currentPage,
+        ) {
+          index == currentPage
+        }
 
-      MainDestination(
-          destination = tab,
-          isSelected = isSelected,
-          onSelected = { onDestinationChanged(tab) },
-      )
-    }
+    MainDestination(
+        destination = tab,
+        isSelected = isSelected,
+        onSelected = { onDestinationChanged(tab) },
+    )
   }
 }
 

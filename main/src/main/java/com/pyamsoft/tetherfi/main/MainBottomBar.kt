@@ -16,19 +16,17 @@
 
 package com.pyamsoft.tetherfi.main
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.ZeroCornerSize
+import androidx.compose.material3.FlexibleBottomAppBar
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.tooling.preview.Preview
-import com.pyamsoft.pydroid.theme.keylines
 
 @Composable
 fun MainBottomBar(
@@ -38,13 +36,18 @@ fun MainBottomBar(
     onDestinationChanged: (MainView) -> Unit,
 ) {
   Column(
-      modifier = modifier.padding(all = MaterialTheme.keylines.content),
+      modifier = modifier,
   ) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        contentColor = MaterialTheme.colorScheme.onPrimary,
-        color = MaterialTheme.colorScheme.primary,
-        shape = MaterialTheme.shapes.large,
+    FlexibleBottomAppBar(
+        modifier =
+            modifier.clip(
+                MaterialTheme.shapes.large.copy(
+                    bottomEnd = ZeroCornerSize,
+                    bottomStart = ZeroCornerSize,
+                ),
+            ),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        containerColor = MaterialTheme.colorScheme.primary,
     ) {
       MainNavigationBar(
           pagerState = pagerState,
@@ -52,10 +55,6 @@ fun MainBottomBar(
           onDestinationChanged = onDestinationChanged,
       )
     }
-
-    Spacer(
-        modifier = Modifier.padding(top = MaterialTheme.keylines.content).navigationBarsPadding(),
-    )
   }
 }
 

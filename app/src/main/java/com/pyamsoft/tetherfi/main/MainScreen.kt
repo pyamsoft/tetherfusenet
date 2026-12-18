@@ -134,6 +134,14 @@ fun MainScreen(
             appName = appName,
         )
       },
+      bottomBar = {
+        MainBottomBar(
+            modifier = Modifier.fillMaxWidth(),
+            pagerState = pagerState,
+            allDestinations = allDestinations,
+            onDestinationChanged = onDestinationChanged,
+        )
+      },
   ) { pv ->
     val layoutDirection = LocalLayoutDirection.current
     Box(
@@ -177,14 +185,7 @@ fun MainScreen(
           visible = isBottomBarVisible,
           enter = slideInVertically { it },
           exit = slideOutVertically { it },
-      ) {
-        MainBottomBar(
-            modifier = Modifier.fillMaxWidth(),
-            pagerState = pagerState,
-            allDestinations = allDestinations,
-            onDestinationChanged = onDestinationChanged,
-        )
-      }
+      ) {}
     }
   }
 }
