@@ -40,7 +40,7 @@ internal fun ConnectionErrorTile(
     connection: BroadcastNetworkStatus.ConnectionInfo,
     onShowConnectionError: () -> Unit,
 ) {
-  val (showErrorTile, setShowErrorTile) = rememberSaveable { mutableStateOf(false) }
+  val [showErrorTile, setShowErrorTile] = rememberSaveable { mutableStateOf(false) }
 
   LaunchedEffect(connection) {
     when (connection) {

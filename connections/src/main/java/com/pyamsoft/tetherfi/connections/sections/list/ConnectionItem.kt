@@ -170,7 +170,7 @@ private fun OptionsMenu(
     onManageTransferLimit: (TetherClient) -> Unit,
     onManageBandwidthLimit: (TetherClient) -> Unit,
 ) {
-  val (show, setShow) = remember { mutableStateOf(false) }
+  val [show, setShow] = remember { mutableStateOf(false) }
 
   val handleDismiss by rememberUpdatedState { setShow(false) }
 

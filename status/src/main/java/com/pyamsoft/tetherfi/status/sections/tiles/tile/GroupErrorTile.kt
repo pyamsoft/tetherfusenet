@@ -29,10 +29,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.pyamsoft.tetherfi.server.broadcast.BroadcastNetworkStatus
-import com.pyamsoft.tetherfi.ui.R as R2
 import com.pyamsoft.tetherfi.ui.dialog.ServerErrorTile
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
+import com.pyamsoft.tetherfi.ui.R as R2
 
 @Composable
 internal fun GroupErrorTile(
@@ -40,7 +40,7 @@ internal fun GroupErrorTile(
     group: BroadcastNetworkStatus.GroupInfo,
     onShowGroupError: () -> Unit,
 ) {
-  val (showErrorTile, setShowErrorTile) = rememberSaveable { mutableStateOf(false) }
+  val [showErrorTile, setShowErrorTile] = rememberSaveable { mutableStateOf(false) }
 
   LaunchedEffect(group) {
     when (group) {

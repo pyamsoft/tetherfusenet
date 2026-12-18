@@ -200,7 +200,7 @@ private fun NetworkSetupExplainer(
 ) {
   val requiredPrefix = remember { ServerDefaults.WIFI_SSID_PREFIX }
 
-  val (show, setShow) = remember { mutableStateOf(false) }
+  val [show, setShow] = remember { mutableStateOf(false) }
 
   Row(
       modifier = modifier,

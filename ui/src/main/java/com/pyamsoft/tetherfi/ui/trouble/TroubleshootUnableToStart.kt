@@ -61,7 +61,7 @@ fun TroubleshootUnableToStart(
     isProxyError: Boolean,
     throwable: Throwable?,
 ) {
-  val (showStackTrace, setShowStackTrace) = rememberSaveable { mutableStateOf(false) }
+  val [showStackTrace, setShowStackTrace] = rememberSaveable { mutableStateOf(false) }
 
   val showTroubleshooting =
       remember(isBroadcastError, isProxyError) { isBroadcastError || isProxyError }

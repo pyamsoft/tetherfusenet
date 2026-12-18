@@ -83,7 +83,7 @@ fun MainScreen(
     // Tile
     onUpdateTile: (RunningStatus) -> Unit,
 ) {
-  val (snackbarError, setSnackbarError) = remember { mutableStateOf<ServerPortTypes?>(null) }
+  val [snackbarError, setSnackbarError] = remember { mutableStateOf<ServerPortTypes?>(null) }
   val snackbarHostState = remember { SnackbarHostState() }
 
   LaunchedEffect(snackbarError, snackbarHostState, setSnackbarError) {

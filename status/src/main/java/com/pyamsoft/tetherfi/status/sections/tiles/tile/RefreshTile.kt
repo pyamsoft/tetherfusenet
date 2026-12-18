@@ -89,7 +89,7 @@ private fun AttemptRefreshButton(
     onClick: () -> Unit,
     content: IconButtonContent,
 ) {
-  val (fakeSpin, setFakeSpin) = remember { mutableStateOf(false) }
+  val [fakeSpin, setFakeSpin] = remember { mutableStateOf(false) }
 
   val handleResetFakeSpin by rememberUpdatedState { setFakeSpin(false) }
 

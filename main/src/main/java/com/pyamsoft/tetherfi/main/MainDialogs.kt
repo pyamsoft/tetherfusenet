@@ -258,7 +258,7 @@ private fun GroupErrorDialog(
     show: Boolean,
     onDismiss: () -> Unit,
 ) {
-  val (groupError, setGroupError) = remember { mutableStateOf<Throwable?>(null) }
+  val [groupError, setGroupError] = remember { mutableStateOf<Throwable?>(null) }
 
   LaunchedEffect(group) {
     val g = group
@@ -296,7 +296,7 @@ private fun ConnectionErrorDialog(
     show: Boolean,
     onDismiss: () -> Unit,
 ) {
-  val (connectionError, setConnectionError) = remember { mutableStateOf<Throwable?>(null) }
+  val [connectionError, setConnectionError] = remember { mutableStateOf<Throwable?>(null) }
 
   LaunchedEffect(connection) {
     val c = connection

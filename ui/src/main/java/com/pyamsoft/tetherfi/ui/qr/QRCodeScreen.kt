@@ -63,11 +63,11 @@ fun QRCodeScreen(
   val contentDp = MaterialTheme.keylines.content
   val qrCode by state.qrCode.collectAsStateWithLifecycle()
 
-  val (qrCodeSize, setQrCodeSize) = remember { mutableStateOf(Dp.Unspecified) }
+  val [qrCodeSize, setQrCodeSize] = remember { mutableStateOf(Dp.Unspecified) }
 
   // QR Code needs a "quiet zone" in dark mode
   // https://github.com/pyamsoft/tetherfusenet/issues/251
-  val (quietZoneSize, setQuietZoneSize) = remember { mutableStateOf(Dp.Unspecified) }
+  val [quietZoneSize, setQuietZoneSize] = remember { mutableStateOf(Dp.Unspecified) }
 
   LazyColumn(
       modifier = modifier,

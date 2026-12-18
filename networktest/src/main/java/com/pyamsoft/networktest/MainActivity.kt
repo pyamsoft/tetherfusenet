@@ -41,7 +41,7 @@ class MainActivity : ComponentActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     setContent {
-      val (lines, setLines) = remember { mutableStateOf<List<String>>(emptyList()) }
+      val [lines, setLines] = remember { mutableStateOf<List<String>>(emptyList()) }
 
       LaunchedEffect(setLines) {
         withContext(context = Dispatchers.IO) {

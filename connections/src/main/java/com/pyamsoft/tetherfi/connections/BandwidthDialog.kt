@@ -103,11 +103,11 @@ private fun TransferDialog(
     onDismiss: () -> Unit,
     onUpdateLimit: (TransferAmount?) -> Unit,
 ) {
-  val (showDropdown, setShowDropdown) = remember(showMenu) { mutableStateOf(showMenu) }
+  val [showDropdown, setShowDropdown] = remember(showMenu) { mutableStateOf(showMenu) }
 
   // Initialize this to the current name
   // This way we can track changes quickly without needing to update the model
-  val (enabled, setEnabled) = remember(limit) { mutableStateOf(limit != null) }
+  val [enabled, setEnabled] = remember(limit) { mutableStateOf(limit != null) }
   val amountState =
       remember(limit) { TextFieldState(initialText = limit?.amount?.toString().orEmpty()) }
 
@@ -115,7 +115,7 @@ private fun TransferDialog(
   val defaultUnit =
       remember(isBandwidth) { if (isBandwidth) TransferUnit.BYTE else TransferUnit.KB }
 
-  val (limitUnit, setLimitUnit) =
+  val [limitUnit, setLimitUnit] =
       remember(
           limit,
           defaultUnit,
