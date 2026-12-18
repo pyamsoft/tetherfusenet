@@ -104,7 +104,7 @@ internal fun InetAddress.isBlockedLocalDestination(): Boolean {
 @CheckResult
 internal fun isConnectedToHotspotHost(local: InetAddress, remote: InetAddress): Boolean {
   // Stop connections accessing 127.0.0.1 over the proxy and 192.168.49.1
-  return local.isBlockedLocalDestination() || remote.isBlockedLocalDestination() || local == remote
+  return remote.isBlockedLocalDestination() || local == remote
 }
 
 @CheckResult
