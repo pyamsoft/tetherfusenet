@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -119,6 +120,7 @@ private fun MountHooks(
 fun BehaviorEntry(
     modifier: Modifier = Modifier,
     appName: String,
+    topPadding: Dp,
     lazyListState: LazyListState,
     serverViewState: ServerViewState,
 
@@ -147,6 +149,7 @@ fun BehaviorEntry(
 
   BehaviorScreen(
       modifier = modifier,
+      topPadding = topPadding,
       lazyListState = lazyListState,
       state = viewModel,
       serverViewState = serverViewState,

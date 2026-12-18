@@ -120,7 +120,6 @@ fun MainScreen(
         modifier =
             Modifier.padding(
                 // Do NOT use bottom padding so that we can "full bleed" into the nav bar
-                top = remember(pv) { pv.calculateTopPadding() },
                 start = remember(pv, layoutDirection) { pv.calculateStartPadding(layoutDirection) },
                 end = remember(pv, layoutDirection) { pv.calculateEndPadding(layoutDirection) },
             ),
@@ -128,6 +127,7 @@ fun MainScreen(
     ) {
       MainContent(
           modifier = Modifier.fillMaxSize(),
+          topPadding = remember(pv) { pv.calculateTopPadding() },
           appName = appName,
           pagerState = pagerState,
           state = state,

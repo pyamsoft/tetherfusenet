@@ -22,6 +22,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import com.pyamsoft.pydroid.arch.SaveStateDisposableEffect
 import com.pyamsoft.pydroid.ui.inject.rememberComposableInjector
 import com.pyamsoft.pydroid.ui.util.rememberNotNull
@@ -47,6 +48,7 @@ private fun MountHooks(
 fun StatusEntry(
     modifier: Modifier = Modifier,
     appName: String,
+    topPadding: Dp,
     lazyListState: LazyListState,
     serverViewState: ServerViewState,
 
@@ -90,6 +92,7 @@ fun StatusEntry(
 
   StatusScreen(
       modifier = modifier,
+      topPadding = topPadding,
       state = viewModel,
       lazyListState = lazyListState,
       serverViewState = serverViewState,

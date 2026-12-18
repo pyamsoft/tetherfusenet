@@ -19,6 +19,7 @@ package com.pyamsoft.tetherfi.info
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import com.pyamsoft.pydroid.arch.SaveStateDisposableEffect
 import com.pyamsoft.pydroid.ui.inject.rememberComposableInjector
 import com.pyamsoft.pydroid.ui.util.rememberNotNull
@@ -36,6 +37,7 @@ private fun MountHooks(
 fun InfoEntry(
     modifier: Modifier = Modifier,
     appName: String,
+    topPadding: Dp,
     lazyListState: LazyListState,
     serverViewState: ServerViewState,
     onShowQRCode: () -> Unit,
@@ -50,6 +52,7 @@ fun InfoEntry(
 
   InfoScreen(
       modifier = modifier,
+      topPadding = topPadding,
       state = viewModel,
       lazyListState = lazyListState,
       appName = appName,

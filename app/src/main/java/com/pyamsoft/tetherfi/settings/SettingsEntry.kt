@@ -19,12 +19,14 @@ package com.pyamsoft.tetherfi.settings
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import com.pyamsoft.pydroid.ui.inject.rememberComposableInjector
 import com.pyamsoft.pydroid.ui.util.rememberNotNull
 
 @Composable
 fun SettingsEntry(
     modifier: Modifier = Modifier,
+    topPadding: Dp,
     lazyListState: LazyListState,
 ) {
   val component = rememberComposableInjector { SettingsInjector() }
@@ -32,6 +34,7 @@ fun SettingsEntry(
 
   SettingsScreen(
       modifier = modifier,
+      topPadding = topPadding,
       appEnvironment = appEnvironment,
       listState = lazyListState,
   )

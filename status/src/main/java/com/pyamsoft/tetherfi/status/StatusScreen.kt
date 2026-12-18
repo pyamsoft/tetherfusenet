@@ -20,6 +20,7 @@ package com.pyamsoft.tetherfi.status
 
 import android.annotation.SuppressLint
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -36,9 +37,11 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pyamsoft.pydroid.core.LintIgnoreTooManyFunctions
 import com.pyamsoft.pydroid.theme.keylines
+import com.pyamsoft.pydroid.ui.theme.ZeroSize
 import com.pyamsoft.tetherfi.server.ServerNetworkBand
 import com.pyamsoft.tetherfi.server.broadcast.BroadcastType
 import com.pyamsoft.tetherfi.server.network.PreferredNetwork
@@ -56,6 +59,7 @@ import com.pyamsoft.tetherfi.ui.test.makeTestServerState
 import org.jetbrains.annotations.TestOnly
 
 private enum class StatusScreenContentTypes {
+  TOP_SPACER,
   BUTTON,
   LOADING,
 }
@@ -63,6 +67,7 @@ private enum class StatusScreenContentTypes {
 @Composable
 fun StatusScreen(
     modifier: Modifier = Modifier,
+    topPadding: Dp,
     appName: String,
     state: StatusViewState,
     lazyListState: LazyListState,
@@ -155,6 +160,12 @@ fun StatusScreen(
       contentPadding = PaddingValues(horizontal = MaterialTheme.keylines.content),
       horizontalAlignment = Alignment.CenterHorizontally,
   ) {
+    item(contentType = StatusScreenContentTypes.TOP_SPACER) {
+      Spacer(
+          modifier = Modifier.padding(top = topPadding),
+      )
+    }
+
     item(
         contentType = StatusScreenContentTypes.BUTTON,
     ) {
@@ -236,6 +247,7 @@ private fun PreviewStatusScreen(
     socks: Boolean,
 ) {
   StatusScreen(
+      topPadding = ZeroSize,
       state =
           MutableStatusViewState().apply {
             @SuppressLint("StateFlowValueCalledInComposition")

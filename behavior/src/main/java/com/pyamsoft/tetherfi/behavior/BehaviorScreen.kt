@@ -19,6 +19,7 @@ package com.pyamsoft.tetherfi.behavior
 import android.annotation.SuppressLint
 import android.os.Build
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -32,8 +33,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pyamsoft.pydroid.theme.keylines
+import com.pyamsoft.pydroid.ui.theme.ZeroSize
 import com.pyamsoft.pydroid.ui.util.fillUpToPortraitSize
 import com.pyamsoft.tetherfi.server.ServerSocketTimeout
 import com.pyamsoft.tetherfi.server.status.RunningStatus
@@ -48,12 +51,14 @@ import com.pyamsoft.tetherfi.ui.test.makeTestServerState
 import org.jetbrains.annotations.TestOnly
 
 private enum class BehaviorScreenContentTypes {
+  TOP_SPACER,
   LOADING,
 }
 
 @Composable
 fun BehaviorScreen(
     modifier: Modifier = Modifier,
+    topPadding: Dp,
     appName: String,
     lazyListState: LazyListState,
     state: BehaviorViewState,
@@ -133,6 +138,12 @@ fun BehaviorScreen(
       contentPadding = PaddingValues(horizontal = MaterialTheme.keylines.content),
       horizontalAlignment = Alignment.CenterHorizontally,
   ) {
+    item(contentType = BehaviorScreenContentTypes.TOP_SPACER) {
+      Spacer(
+          modifier = Modifier.padding(top = topPadding),
+      )
+    }
+
     renderPYDroidExtras(
         modifier = Modifier.widthIn(max = LANDSCAPE_MAX_WIDTH),
     )
@@ -191,6 +202,7 @@ private fun PreviewBehaviorScreen(
     isLoading: Boolean,
 ) {
   BehaviorScreen(
+      topPadding = ZeroSize,
       state =
           MutableBehaviorViewState().apply {
             @SuppressLint("StateFlowValueCalledInComposition")

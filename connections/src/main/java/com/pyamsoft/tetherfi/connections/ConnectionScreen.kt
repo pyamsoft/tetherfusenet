@@ -17,6 +17,8 @@
 package com.pyamsoft.tetherfi.connections
 
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -27,8 +29,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pyamsoft.pydroid.theme.keylines
+import com.pyamsoft.pydroid.ui.theme.ZeroSize
 import com.pyamsoft.pydroid.ui.util.collectAsStateListWithLifecycle
 import com.pyamsoft.tetherfi.connections.sections.list.renderConnectionList
 import com.pyamsoft.tetherfi.connections.sections.renderExcuse
@@ -49,12 +53,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import org.jetbrains.annotations.TestOnly
 
 private enum class ConnectionScreenContentTypes {
+  TOP_SPACER,
   BOTTOM_SPACER,
 }
 
 @Composable
 fun ConnectionScreen(
     modifier: Modifier = Modifier,
+    topPadding: Dp,
     appName: String,
     state: ConnectionViewState,
     lazyListState: LazyListState,
@@ -84,6 +90,12 @@ fun ConnectionScreen(
       contentPadding = PaddingValues(horizontal = MaterialTheme.keylines.content),
       horizontalAlignment = Alignment.CenterHorizontally,
   ) {
+    item(contentType = ConnectionScreenContentTypes.TOP_SPACER) {
+      Spacer(
+          modifier = Modifier.padding(top = topPadding),
+      )
+    }
+
     renderPYDroidExtras(
         modifier = Modifier.widthIn(max = LANDSCAPE_MAX_WIDTH),
     )
@@ -150,6 +162,7 @@ private fun PreviewConnectionScreen(
     clientCount: Int,
 ) {
   ConnectionScreen(
+      topPadding = ZeroSize,
       appName = "TEST",
       lazyListState = rememberLazyListState(),
       state =

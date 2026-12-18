@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import com.pyamsoft.pydroid.arch.SaveStateDisposableEffect
@@ -40,6 +41,7 @@ private fun MountHooks(
 @Composable
 fun ConnectionEntry(
     modifier: Modifier = Modifier,
+    topPadding: Dp,
     appName: String,
     lazyListState: LazyListState,
     serverViewState: ServerViewState,
@@ -59,6 +61,7 @@ fun ConnectionEntry(
 
   ConnectionScreen(
       modifier = modifier,
+      topPadding = topPadding,
       appName = appName,
       lazyListState = lazyListState,
       state = viewModel,

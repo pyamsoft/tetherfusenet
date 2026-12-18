@@ -16,6 +16,7 @@
 
 package com.pyamsoft.tetherfi.settings
 
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
@@ -24,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.Dp
 import com.pyamsoft.pydroid.theme.keylines
 import com.pyamsoft.pydroid.ui.settings.SettingsPage
 import com.pyamsoft.pydroid.util.isDebugMode
@@ -32,12 +34,14 @@ import com.pyamsoft.tetherfi.ui.BottomPadding
 import com.pyamsoft.tetherfi.ui.LANDSCAPE_MAX_WIDTH
 
 private enum class SettingsItems {
+  EXTRA_TOP_PADDING,
   EXTRA_BOTTOM_PADDING,
 }
 
 @Composable
 fun SettingsScreen(
     modifier: Modifier = Modifier,
+    topPadding: Dp,
     listState: LazyListState,
     appEnvironment: AppDevEnvironment,
 ) {
@@ -60,6 +64,13 @@ fun SettingsScreen(
           renderExtraDebugContent(
               itemModifier = extraDebugModifier,
               appEnvironment = appEnvironment,
+          )
+        }
+      },
+      extraTopContent = {
+        item(contentType = SettingsItems.EXTRA_TOP_PADDING) {
+          Spacer(
+              modifier = Modifier.padding(top = topPadding),
           )
         }
       },

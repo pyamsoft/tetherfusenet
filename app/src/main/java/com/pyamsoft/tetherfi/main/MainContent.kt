@@ -23,6 +23,7 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import com.pyamsoft.tetherfi.behavior.BehaviorEntry
 import com.pyamsoft.tetherfi.connections.ConnectionEntry
 import com.pyamsoft.tetherfi.info.InfoEntry
@@ -35,6 +36,7 @@ import com.pyamsoft.tetherfi.ui.ServerViewState
 @Composable
 fun MainContent(
     modifier: Modifier = Modifier,
+    topPadding: Dp,
     appName: String,
     pagerState: PagerState,
     state: ServerViewState,
@@ -87,6 +89,7 @@ fun MainContent(
       MainView.INFO -> {
         InfoEntry(
             modifier = Modifier.fillMaxSize(),
+            topPadding = topPadding,
             appName = appName,
             lazyListState = infoLazyListState,
             serverViewState = state,
@@ -97,6 +100,7 @@ fun MainContent(
       MainView.BEHAVIOR -> {
         BehaviorEntry(
             modifier = Modifier.fillMaxSize(),
+            topPadding = topPadding,
             appName = appName,
             lazyListState = behaviorLazyListState,
             serverViewState = state,
@@ -107,6 +111,7 @@ fun MainContent(
       MainView.STATUS -> {
         StatusEntry(
             modifier = Modifier.fillMaxSize(),
+            topPadding = topPadding,
             appName = appName,
             lazyListState = statusLazyListState,
             serverViewState = state,
@@ -129,6 +134,7 @@ fun MainContent(
       MainView.CONNECTIONS -> {
         ConnectionEntry(
             modifier = Modifier.fillMaxSize(),
+            topPadding = topPadding,
             appName = appName,
             lazyListState = connectionLazyListState,
             serverViewState = state,
@@ -137,6 +143,7 @@ fun MainContent(
       MainView.SETTINGS -> {
         SettingsEntry(
             modifier = Modifier.fillMaxSize(),
+            topPadding = topPadding,
             lazyListState = settingsLazyListState,
         )
       }

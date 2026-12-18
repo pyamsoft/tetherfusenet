@@ -29,7 +29,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import com.pyamsoft.pydroid.theme.keylines
+import com.pyamsoft.pydroid.ui.theme.ZeroSize
 import com.pyamsoft.tetherfi.ui.BottomPadding
 import com.pyamsoft.tetherfi.ui.LANDSCAPE_MAX_WIDTH
 import com.pyamsoft.tetherfi.ui.ServerViewState
@@ -40,6 +42,7 @@ import com.pyamsoft.tetherfi.ui.test.makeTestServerState
 import org.jetbrains.annotations.TestOnly
 
 private enum class InfoContentTypes {
+  TOP_SPACER,
   SPACER,
   BOTTOM_SPACER,
 }
@@ -47,6 +50,7 @@ private enum class InfoContentTypes {
 @Composable
 fun InfoScreen(
     modifier: Modifier = Modifier,
+    topPadding: Dp,
     appName: String,
     lazyListState: LazyListState,
     state: InfoViewState,
@@ -62,6 +66,12 @@ fun InfoScreen(
       contentPadding = PaddingValues(horizontal = MaterialTheme.keylines.content),
       horizontalAlignment = Alignment.CenterHorizontally,
   ) {
+    item(contentType = InfoContentTypes.TOP_SPACER) {
+      Spacer(
+          modifier = Modifier.padding(top = topPadding),
+      )
+    }
+
     renderPYDroidExtras(
         modifier = Modifier.widthIn(max = LANDSCAPE_MAX_WIDTH),
     )
@@ -104,6 +114,7 @@ fun InfoScreen(
 @Composable
 private fun PreviewInfoScreen(http: Boolean, socks: Boolean) {
   InfoScreen(
+      topPadding = ZeroSize,
       appName = "TEST",
       state = MutableInfoViewState(),
       lazyListState = rememberLazyListState(),
