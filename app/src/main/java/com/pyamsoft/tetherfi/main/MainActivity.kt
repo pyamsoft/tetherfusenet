@@ -85,6 +85,8 @@ class MainActivity : ComponentActivity() {
                   override val applicationIcon = R.mipmap.ic_launcher
 
                   override val changelog = buildChangeLog {
+                    change("Change the floating bottom bar to a bottom navigation bar")
+                    bugfix("Fix blocked or unsupported connections being tracked")
                     bugfix("Fix bandwidth limiting not applying to connections")
                     bugfix(
                         "Faster startup when mobile data network is preferred.",
