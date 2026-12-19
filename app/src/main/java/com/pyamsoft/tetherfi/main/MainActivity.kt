@@ -85,6 +85,7 @@ class MainActivity : ComponentActivity() {
                   override val applicationIcon = R.mipmap.ic_launcher
 
                   override val changelog = buildChangeLog {
+                    bugfix("Fix bandwidth limiting not applying to connections")
                     bugfix(
                         "Faster startup when mobile data network is preferred.",
                     )
