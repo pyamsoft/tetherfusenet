@@ -18,9 +18,13 @@ package com.pyamsoft.tetherfi.server.clients
 
 import android.annotation.SuppressLint
 import com.pyamsoft.pydroid.bus.EventBus
+import com.pyamsoft.pydroid.core.cast
+import com.pyamsoft.pydroid.core.requireNotNull
 import com.pyamsoft.pydroid.util.AppDispatchers
 import com.pyamsoft.tetherfi.core.InAppRatingPreferences
 import com.pyamsoft.tetherfi.server.TweakPreferences
+import io.netty.channel.DefaultEventLoop
+import io.netty.handler.traffic.GlobalTrafficShapingHandler
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDateTime
@@ -266,8 +270,13 @@ class ClientManagerImplTest {
     val client = manager.ensure("1.2.3.4")
     val limit = TransferAmount(amount = 5, unit = TransferUnit.MB)
 
+    val loop = DefaultEventLoop()
+    val shaper = client.limiter.shaper(loop).cast<GlobalTrafficShapingHandler>().requireNotNull()
     manager.updateBandwidthLimit(client, limit)
     assertEquals(limit, manager.listenForClients().first().single().bandwidthLimit)
+    assertEquals(limit.bytes, shaper.readLimit)
+    client.limiter.release()
+    loop.shutdownGracefully()
 
     val unknown = TetherClient.create(hostNameOrIp = "9.9.9.9", clock = MutableClock(Instant.EPOCH))
     manager.updateBandwidthLimit(unknown, limit)
@@ -295,7 +304,7 @@ class ClientManagerImplTest {
 
     val remaining = manager.listenForClients().first()
     assertEquals(1, remaining.size)
-    assertEquals("2.2.2.2", (remaining.single() as IpAddressClient).ip)
+    assertEquals("2.2.2.2", (remaining.single().cast<IpAddressClient>().requireNotNull()).ip)
   }
 
   @Test

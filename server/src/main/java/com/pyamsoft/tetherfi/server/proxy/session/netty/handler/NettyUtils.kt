@@ -35,7 +35,6 @@ import io.netty.channel.ChannelPipeline
 import io.netty.handler.timeout.IdleState
 import io.netty.handler.timeout.IdleStateEvent
 import io.netty.handler.timeout.IdleStateHandler
-import io.netty.handler.traffic.ChannelTrafficShapingHandler
 import io.netty.resolver.DefaultAddressResolverGroup
 import io.netty.util.concurrent.EventExecutor
 import java.net.InetAddress
@@ -113,27 +112,16 @@ internal fun Int.zeroOrAmountAsLong(): Long {
   return if (this <= 0) 0L else this.toLong()
 }
 
-/**
- * We can apply a bandwidth limit at the delegating socket level
- *
- * This way we don't have to actually throttle connections out to the Internet, we can just throttle
- * connections at the Proxy interaction level
- */
 internal fun ChannelPipeline.applyBandwidthLimitFor(client: TetherClient) {
   val self = this
 
-  // Rate Limiting (inline for performance)
-  val bandwidthLimit = client.bandwidthLimit?.bytes ?: 0L
-  val mustEnforceBandwidthLimit = bandwidthLimit > 0
-  if (mustEnforceBandwidthLimit) {
-    self.addLast(
-        ChannelTrafficShapingHandler(
-            // Write limit in bytes/sec
-            bandwidthLimit,
-            // Read limit in bytes/sec
-            bandwidthLimit,
-        ),
-    )
+  // Always attached so a limit set later also applies to open connections.
+  // The shaper is shared by all of the client's connections.
+  val limiter = client.limiter
+
+  val handler = limiter.shaper(executor = this.channel().eventLoop())
+  if (handler != null) {
+    self.addLast(handler)
   }
 }
 

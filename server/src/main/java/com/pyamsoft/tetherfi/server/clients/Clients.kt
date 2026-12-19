@@ -16,6 +16,7 @@
 
 package com.pyamsoft.tetherfi.server.clients
 
+import com.pyamsoft.tetherfi.server.clients.limiter.BandwidthLimiter
 import java.time.LocalDateTime
 
 @ConsistentCopyVisibility

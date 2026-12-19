@@ -118,21 +118,30 @@ internal constructor(
     //
     // A client which is "blocked" MUST ALWAYS SURVIVE
     // otherwise it will be removed and the block will be "forgotten"
-    allowedClients.updateAndGet { list ->
-      list.filter { entry ->
-        val client = entry.value
-        // NEVER purge a blocked client out of the list
-        if (isBlockedClient(client)) {
-          Timber.d { "Client is current blocked. Keep it around to avoid unblocking: $client" }
-          return@filter true
-        }
+    var removedList: Collection<TetherClient> = emptyList()
+    allowedClients.update { list ->
+      val [keep, drop] =
+          list.entries.partition { entry ->
+            val client = entry.value
 
-        val newEnough = client.mostRecentlySeen >= cutoffTime
-        if (!newEnough) {
-          Timber.d { "Client is too old: $client. Last seen ${client.mostRecentlySeen}" }
-        }
-        return@filter newEnough
-      }
+            // NEVER purge a blocked client out of the list
+            if (isBlockedClient(client)) {
+              Timber.d { "Client is current blocked. Keep it around to avoid unblocking: $client" }
+              return@partition true
+            }
+
+            return@partition client.mostRecentlySeen >= cutoffTime
+          }
+
+      // We must track the drop list here since `update()` can run any number of times until it
+      // settles
+      removedList = drop.map { it.value }
+      return@update keep.associate { it.key to it.value }
+    }
+
+    removedList.forEach { old ->
+      Timber.d { "Client is too old: $old. Last seen ${old.mostRecentlySeen}" }
+      old.limiter.release()
     }
 
     // NOTE(Peter): We NEVER filter out block clients by timer otherwise it causes clients to
@@ -311,12 +320,16 @@ internal constructor(
 
   override suspend fun updateBandwidthLimit(client: TetherClient, limit: TransferAmount?) =
       withContext(context = dispatchers.default) {
-        handleClientUpdate(client) { editBandwidthLimit(it, limit) }
+        handleClientUpdate(client) { c ->
+          c.limiter.update(limit)
+          editBandwidthLimit(c, limit)
+        }
       }
 
   override fun clear() {
     Timber.d { "Clear client tracker" }
 
+    allowedClients.value.values.forEach { it.limiter.release() }
     allowedClients.value = emptyMap()
     blockedClients.value = emptyMap()
     jobs.forEach { it.cancel() }

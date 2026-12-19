@@ -21,6 +21,7 @@ import androidx.annotation.VisibleForTesting
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import com.pyamsoft.tetherfi.server.IPV4_ADDRESS_REGEX
+import com.pyamsoft.tetherfi.server.clients.limiter.BandwidthLimiter
 import java.time.Clock
 import java.time.LocalDateTime
 import org.jetbrains.annotations.TestOnly
@@ -46,46 +47,6 @@ sealed class TetherClient(
 
   val transferToInternet by lazy { TransferAmount.fromBytes(totalBytes.proxyToInternet) }
   val transferFromInternet by lazy { TransferAmount.fromBytes(totalBytes.internetToProxy) }
-
-  @CheckResult
-  fun matches(o: TetherClient): Boolean {
-    when (this) {
-      is IpAddressClient -> {
-        if (o is IpAddressClient) {
-          return ip == o.ip
-        }
-
-        return false
-      }
-      is HostNameClient -> {
-        if (o is HostNameClient) {
-          return hostname == o.hostname
-        }
-
-        return false
-      }
-    }
-  }
-
-  @CheckResult
-  fun matches(hostNameOrIp: String): Boolean {
-    when (this) {
-      is IpAddressClient -> {
-        if (IPV4_ADDRESS_REGEX.matches(hostNameOrIp)) {
-          return ip == hostNameOrIp
-        }
-
-        return false
-      }
-      is HostNameClient -> {
-        if (!IPV4_ADDRESS_REGEX.matches(hostNameOrIp)) {
-          return hostname == hostNameOrIp
-        }
-
-        return false
-      }
-    }
-  }
 
   @CheckResult
   fun isOverTransferLimit(): Boolean {
@@ -123,29 +84,32 @@ sealed class TetherClient(
         bandwidthLimit: TransferAmount?,
         totalBytes: ByteTransferReport,
     ): TetherClient {
+      val limiter = BandwidthLimiter.create()
+      val mostRecentlySeen = LocalDateTime.now(clock)
+
       return if (IPV4_ADDRESS_REGEX.matches(hostNameOrIp)) {
         IpAddressClient(
             ip = hostNameOrIp,
-            mostRecentlySeen = LocalDateTime.now(clock),
+            mostRecentlySeen = mostRecentlySeen,
             nickName = nickName,
             // Transfer
             transferLimit = transferLimit,
             totalBytes = totalBytes,
             // Bandwidth
             bandwidthLimit = bandwidthLimit,
-            limiter = BandwidthLimiter(),
+            limiter = limiter,
         )
       } else {
         HostNameClient(
             hostname = hostNameOrIp,
-            mostRecentlySeen = LocalDateTime.now(clock),
+            mostRecentlySeen = mostRecentlySeen,
             nickName = nickName,
             // Transfer
             transferLimit = transferLimit,
             totalBytes = totalBytes,
             // Bandwidth
             bandwidthLimit = bandwidthLimit,
-            limiter = BandwidthLimiter(),
+            limiter = limiter,
         )
       }
     }

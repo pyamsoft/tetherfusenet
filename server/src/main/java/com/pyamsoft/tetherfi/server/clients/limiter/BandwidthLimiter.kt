@@ -14,27 +14,26 @@
  * limitations under the License.
  */
 
-package com.pyamsoft.tetherfi.server.clients
+package com.pyamsoft.tetherfi.server.clients.limiter
 
 import androidx.annotation.CheckResult
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.updateAndGet
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
+import com.pyamsoft.tetherfi.server.clients.TransferAmount
+import io.netty.channel.ChannelInboundHandler
+import java.util.concurrent.ScheduledExecutorService
 
-@ConsistentCopyVisibility
-internal data class BandwidthLimiter
-internal constructor(
-    private val mutex: Mutex = Mutex(),
-    private val amount: MutableStateFlow<Long> = MutableStateFlow(0L),
-) {
+internal interface BandwidthLimiter {
+  @CheckResult fun shaper(executor: ScheduledExecutorService): ChannelInboundHandler?
 
-  @CheckResult
-  suspend fun updateAndGet(count: Long): Long {
-    return mutex.withLock { amount.updateAndGet { it + count } }
-  }
+  fun release()
 
-  suspend fun reset() {
-    mutex.withLock { amount.value = 0L }
+  fun update(limiter: TransferAmount?)
+
+  companion object {
+
+    @JvmStatic
+    @CheckResult
+    fun create(): BandwidthLimiter {
+      return NettyBandwidthLimiter()
+    }
   }
 }
