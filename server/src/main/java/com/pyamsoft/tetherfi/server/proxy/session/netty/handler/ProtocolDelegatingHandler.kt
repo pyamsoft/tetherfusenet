@@ -128,8 +128,6 @@ private constructor(
       return
     }
 
-    val client = clientResolver.ensure(remoteClientIpAddress)
-
     try {
       when (socksVersion) {
         SocksVersion.SOCKS4a -> {
@@ -138,6 +136,9 @@ private constructor(
             ctx.close()
             return
           }
+
+          // Only ensure the client AFTER the protocol checks.
+          val client = clientResolver.ensure(remoteClientIpAddress)
 
           if (isDebug) {
             pipeline.addFirst(LoggingHandler(LogLevel.DEBUG))
@@ -167,6 +168,9 @@ private constructor(
             return
           }
 
+          // Only ensure the client AFTER the protocol checks.
+          val client = clientResolver.ensure(remoteClientIpAddress)
+
           if (isDebug) {
             pipeline.addFirst(LoggingHandler(LogLevel.DEBUG))
           }
@@ -193,6 +197,9 @@ private constructor(
             ctx.close()
             return
           }
+
+          // Only ensure the client AFTER the protocol checks.
+          val client = clientResolver.ensure(remoteClientIpAddress)
 
           if (isDebug) {
             pipeline.addFirst(LoggingHandler(LogLevel.DEBUG))
