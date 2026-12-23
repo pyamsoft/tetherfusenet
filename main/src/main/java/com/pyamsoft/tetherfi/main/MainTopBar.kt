@@ -16,13 +16,42 @@
 
 package com.pyamsoft.tetherfi.main
 
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.ZeroCornerSize
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
+
+@Composable
+private fun MainToolbar(
+  modifier: Modifier = Modifier,
+  appName: String,
+) {
+  val contentColor = LocalContentColor.current
+  TopAppBar(
+    modifier = modifier.fillMaxWidth(),
+    colors =
+      TopAppBarDefaults.topAppBarColors(
+        containerColor = Color.Transparent,
+        titleContentColor = contentColor,
+        navigationIconContentColor = contentColor,
+        actionIconContentColor = contentColor,
+      ),
+    title = {
+      Text(
+        text = appName,
+      )
+    },
+  )
+}
 
 @Composable
 fun MainTopBar(
