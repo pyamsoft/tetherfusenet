@@ -74,7 +74,7 @@ class MainActivity : ComponentActivity() {
   private var pydroid: PYDroidActivityDelegate? = null
 
   // Set when the launch intent from Settings forces us to scroll to the settings tab
-  private var settingsLaunchWantsEmit = mutableStateOf(false)
+  private val settingsLaunchWantsEmit = mutableStateOf(false)
 
   private fun initializePYDroid() {
     pydroid =
