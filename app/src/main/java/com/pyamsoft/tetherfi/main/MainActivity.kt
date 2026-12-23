@@ -60,6 +60,9 @@ import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
 
+  // Set when the launch intent from Settings forces us to scroll to the settings tab
+  private val settingsLaunchWantsEmit = mutableStateOf(false)
+
   @Inject @JvmField internal var dispatchers: AppDispatchers? = null
   @Inject @JvmField internal var themeViewModeler: ThemeViewModeler? = null
 
@@ -72,9 +75,6 @@ class MainActivity : ComponentActivity() {
   @Inject @JvmField internal var notificationErrorLauncher: NotificationErrorLauncher? = null
 
   private var pydroid: PYDroidActivityDelegate? = null
-
-  // Set when the launch intent from Settings forces us to scroll to the settings tab
-  private val settingsLaunchWantsEmit = mutableStateOf(false)
 
   private fun initializePYDroid() {
     pydroid =
