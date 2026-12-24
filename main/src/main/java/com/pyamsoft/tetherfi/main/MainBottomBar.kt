@@ -45,7 +45,7 @@ import com.pyamsoft.tetherfi.ui.surfaceAlpha
 
 @Composable
 @CheckResult
-private fun rememberAllDestinations(): List<MainView> {
+fun rememberAllDestinations(): List<MainView> {
   return remember { MainView.entries.toMutableStateList() }
 }
 
