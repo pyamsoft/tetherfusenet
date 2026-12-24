@@ -22,13 +22,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.pager.PagerState
-import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -168,7 +163,7 @@ class MainActivity : ComponentActivity() {
             modifier = Modifier.fillMaxSize(),
             settingsLaunchWantsEmit = settingsLaunchWantsEmit,
             appName = appName,
-        onShowInAppRating = { handleShowInAppRating() },
+            onShowInAppRating = { handleShowInAppRating() },
             onUpdateTile = {
               ToggleProxyTileService.updateTile(this)
               StartProxyTileService.updateTile(this)

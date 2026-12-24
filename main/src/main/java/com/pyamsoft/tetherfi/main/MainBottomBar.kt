@@ -42,7 +42,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.pyamsoft.pydroid.theme.keylines
 import com.pyamsoft.tetherfi.ui.surfaceAlpha
 
-
 @Composable
 @CheckResult
 fun rememberAllDestinations(): List<MainView> {
@@ -51,67 +50,67 @@ fun rememberAllDestinations(): List<MainView> {
 
 @Composable
 private fun MainNavigationBar(
-  pagerState: PagerState,
-  allDestinations: List<MainView>,
-  onDestinationChanged: (MainView) -> Unit,
+    pagerState: PagerState,
+    allDestinations: List<MainView>,
+    onDestinationChanged: (MainView) -> Unit,
 ) {
   val currentPage = pagerState.currentPage
   for (index in allDestinations.indices) {
     val tab = allDestinations[index]
     val isSelected =
-      remember(
-        index,
-        currentPage,
-      ) {
-        index == currentPage
-      }
+        remember(
+            index,
+            currentPage,
+        ) {
+          index == currentPage
+        }
 
     MainDestination(
-      destination = tab,
-      isSelected = isSelected,
-      onSelected = { onDestinationChanged(tab) },
+        destination = tab,
+        isSelected = isSelected,
+        onSelected = { onDestinationChanged(tab) },
     )
   }
 }
 
 @Composable
 private fun MainDestination(
-  modifier: Modifier = Modifier,
-  destination: MainView,
-  isSelected: Boolean,
-  onSelected: () -> Unit,
+    modifier: Modifier = Modifier,
+    destination: MainView,
+    isSelected: Boolean,
+    onSelected: () -> Unit,
 ) {
   val destinationName = stringResource(destination.displayNameRes)
   val tint = MaterialTheme.colorScheme.onPrimary.copy(alpha = surfaceAlpha(isSelected))
 
   Row(
-    modifier =
-      modifier
-        .padding(
-          vertical = MaterialTheme.keylines.baseline,
-          horizontal = MaterialTheme.keylines.typography,
-        )
-        .clip(MaterialTheme.shapes.small)
-        .clickable { onSelected() }
-        .padding(all = MaterialTheme.keylines.typography),
-    horizontalArrangement = Arrangement.Start,
-    verticalAlignment = Alignment.CenterVertically,
+      modifier =
+          modifier
+              .padding(
+                  vertical = MaterialTheme.keylines.baseline,
+                  horizontal = MaterialTheme.keylines.typography,
+              )
+              .clip(MaterialTheme.shapes.small)
+              .clickable { onSelected() }
+              .padding(all = MaterialTheme.keylines.typography),
+      horizontalArrangement = Arrangement.Start,
+      verticalAlignment = Alignment.CenterVertically,
   ) {
     Icon(
-      contentDescription = destinationName,
-      painter = painterResource(destination.icon),
-      tint = tint,
+        contentDescription = destinationName,
+        painter = painterResource(destination.icon),
+        tint = tint,
     )
     CapturedAnimatedVisibility(
-      modifier = Modifier.padding(start = MaterialTheme.keylines.typography),
-      visible = isSelected,
+        modifier = Modifier.padding(start = MaterialTheme.keylines.typography),
+        visible = isSelected,
     ) {
       Text(
-        text = destinationName,
-        style = MaterialTheme.typography.labelSmall,
-        color = tint,
-        maxLines = 1,
-        softWrap = false,
+          text = destinationName,
+          style = MaterialTheme.typography.labelSmall,
+          color = tint,
+          maxLines = 1,
+          softWrap = false,
       )
     }
   }

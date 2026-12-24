@@ -32,24 +32,24 @@ import androidx.compose.ui.tooling.preview.Preview
 
 @Composable
 private fun MainToolbar(
-  modifier: Modifier = Modifier,
-  appName: String,
+    modifier: Modifier = Modifier,
+    appName: String,
 ) {
   val contentColor = LocalContentColor.current
   TopAppBar(
-    modifier = modifier.fillMaxWidth(),
-    colors =
-      TopAppBarDefaults.topAppBarColors(
-        containerColor = Color.Transparent,
-        titleContentColor = contentColor,
-        navigationIconContentColor = contentColor,
-        actionIconContentColor = contentColor,
-      ),
-    title = {
-      Text(
-        text = appName,
-      )
-    },
+      modifier = modifier.fillMaxWidth(),
+      colors =
+          TopAppBarDefaults.topAppBarColors(
+              containerColor = Color.Transparent,
+              titleContentColor = contentColor,
+              navigationIconContentColor = contentColor,
+              actionIconContentColor = contentColor,
+          ),
+      title = {
+        Text(
+            text = appName,
+        )
+      },
   )
 }
 

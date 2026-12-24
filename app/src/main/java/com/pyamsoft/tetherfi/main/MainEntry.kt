@@ -124,9 +124,9 @@ private fun WatchTabSwipe(
 
 @Composable
 private fun ForcedSettingsScrollEvent(
-  allDestinations: List<MainView>,
-  pagerState: PagerState,
-  settingsLaunchWantsEmit: MutableState<Boolean>,
+    allDestinations: List<MainView>,
+    pagerState: PagerState,
+    settingsLaunchWantsEmit: MutableState<Boolean>,
 ) {
   val forceScrollToSettings = settingsLaunchWantsEmit.value
   if (forceScrollToSettings) {
@@ -136,8 +136,8 @@ private fun ForcedSettingsScrollEvent(
     }
 
     LaunchedEffect(
-      allDestinations,
-      pagerState,
+        allDestinations,
+        pagerState,
     ) {
       val settingsIndex = allDestinations.indexOfFirst { it == MainView.SETTINGS }
       if (settingsIndex >= 0) {
@@ -153,58 +153,57 @@ private fun ForcedSettingsScrollEvent(
 
 @Composable
 private fun MountHooks(
-  dispatchers: AppDispatchers,
-  viewModel: MainViewModeler,
-  pagerState: PagerState,
-  allDestinations: List<MainView>,
-  permissionResponseBus: Flow<PermissionResponse>,
-  settingsLaunchWantsEmit: MutableState<Boolean>,
-  onToggleProxy: CoroutineScope.() -> Unit,
-  onShowInAppRating: () -> Unit,
+    dispatchers: AppDispatchers,
+    viewModel: MainViewModeler,
+    pagerState: PagerState,
+    allDestinations: List<MainView>,
+    permissionResponseBus: Flow<PermissionResponse>,
+    settingsLaunchWantsEmit: MutableState<Boolean>,
+    onToggleProxy: CoroutineScope.() -> Unit,
+    onShowInAppRating: () -> Unit,
 ) {
   val handleShowInAppRating by rememberUpdatedState(onShowInAppRating)
 
   SaveStateDisposableEffect(viewModel)
   ForcedSettingsScrollEvent(
-    allDestinations = allDestinations,
-    pagerState = pagerState,
-    settingsLaunchWantsEmit = settingsLaunchWantsEmit,
+      allDestinations = allDestinations,
+      pagerState = pagerState,
+      settingsLaunchWantsEmit = settingsLaunchWantsEmit,
   )
 
   WatchTabSwipe(
-    dispatchers = dispatchers,
-    pagerState = pagerState,
-    allDestinations = allDestinations,
+      dispatchers = dispatchers,
+      pagerState = pagerState,
+      allDestinations = allDestinations,
   )
 
   // As early as possible because of Lifecycle quirks
   RegisterPermissionRequests(
-    dispatchers = dispatchers,
-    permissionResponseBus = permissionResponseBus,
-    onToggleProxy = { onToggleProxy() },
+      dispatchers = dispatchers,
+      permissionResponseBus = permissionResponseBus,
+      onToggleProxy = { onToggleProxy() },
   )
 
   LaunchedEffect(viewModel) {
     viewModel.bind(
-      scope = this,
-      onShowInAppRating = { handleShowInAppRating() },
+        scope = this,
+        onShowInAppRating = { handleShowInAppRating() },
     )
   }
 
   LifecycleEventEffect(
-    event = Lifecycle.Event.ON_START,
+      event = Lifecycle.Event.ON_START,
   ) {
     viewModel.handleAnalyticsMarkOpened()
   }
 }
-
 
 @Composable
 fun MainEntry(
     modifier: Modifier = Modifier,
     appName: String,
 
-  // Settings navigation
+    // Settings navigation
     settingsLaunchWantsEmit: MutableState<Boolean>,
 
     // Action
@@ -233,11 +232,11 @@ fun MainEntry(
 
   val allDestinations = rememberAllDestinations()
   val pagerState =
-    rememberPagerState(
-      initialPage = 0,
-      initialPageOffsetFraction = 0F,
-      pageCount = { allDestinations.size },
-    )
+      rememberPagerState(
+          initialPage = 0,
+          initialPageOffsetFraction = 0F,
+          pageCount = { allDestinations.size },
+      )
 
   val handleTabSelected by rememberUpdatedState { tab: MainView ->
     // Click fires the index to update
@@ -256,7 +255,7 @@ fun MainEntry(
       pagerState = pagerState,
       allDestinations = allDestinations,
       dispatchers = dispatchers,
-     settingsLaunchWantsEmit =  settingsLaunchWantsEmit,
+      settingsLaunchWantsEmit = settingsLaunchWantsEmit,
       onShowInAppRating = { handleShowInAppRating() },
       onToggleProxy = { viewModel.handleToggleProxy() },
   )
