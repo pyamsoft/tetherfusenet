@@ -19,8 +19,10 @@ package com.pyamsoft.tetherfi.main
 import android.provider.Settings
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -121,52 +123,89 @@ private fun WatchTabSwipe(
 }
 
 @Composable
+private fun ForcedSettingsScrollEvent(
+  allDestinations: List<MainView>,
+  pagerState: PagerState,
+  settingsLaunchWantsEmit: MutableState<Boolean>,
+) {
+  val forceScrollToSettings = settingsLaunchWantsEmit.value
+  if (forceScrollToSettings) {
+    // Use this so we don't constantly force re-renders in the effect
+    val handleResetSettingsEmit by rememberUpdatedState {
+      settingsLaunchWantsEmit.value = false
+    }
+
+    LaunchedEffect(
+      allDestinations,
+      pagerState,
+    ) {
+      val settingsIndex = allDestinations.indexOfFirst { it == MainView.SETTINGS }
+      if (settingsIndex >= 0) {
+        pagerState.animateScrollToPage(settingsIndex)
+      }
+
+      // Reset assuming we have scrolled.
+      // No-op if we have not scrolled
+      handleResetSettingsEmit()
+    }
+  }
+}
+
+@Composable
 private fun MountHooks(
-    dispatchers: AppDispatchers,
-    viewModel: MainViewModeler,
-    pagerState: PagerState,
-    allDestinations: List<MainView>,
-    permissionResponseBus: Flow<PermissionResponse>,
-    onToggleProxy: CoroutineScope.() -> Unit,
-    onShowInAppRating: () -> Unit,
+  dispatchers: AppDispatchers,
+  viewModel: MainViewModeler,
+  pagerState: PagerState,
+  allDestinations: List<MainView>,
+  permissionResponseBus: Flow<PermissionResponse>,
+  settingsLaunchWantsEmit: MutableState<Boolean>,
+  onToggleProxy: CoroutineScope.() -> Unit,
+  onShowInAppRating: () -> Unit,
 ) {
   val handleShowInAppRating by rememberUpdatedState(onShowInAppRating)
 
   SaveStateDisposableEffect(viewModel)
+  ForcedSettingsScrollEvent(
+    allDestinations = allDestinations,
+    pagerState = pagerState,
+    settingsLaunchWantsEmit = settingsLaunchWantsEmit,
+  )
 
   WatchTabSwipe(
-      dispatchers = dispatchers,
-      pagerState = pagerState,
-      allDestinations = allDestinations,
+    dispatchers = dispatchers,
+    pagerState = pagerState,
+    allDestinations = allDestinations,
   )
 
   // As early as possible because of Lifecycle quirks
   RegisterPermissionRequests(
-      dispatchers = dispatchers,
-      permissionResponseBus = permissionResponseBus,
-      onToggleProxy = { onToggleProxy() },
+    dispatchers = dispatchers,
+    permissionResponseBus = permissionResponseBus,
+    onToggleProxy = { onToggleProxy() },
   )
 
   LaunchedEffect(viewModel) {
     viewModel.bind(
-        scope = this,
-        onShowInAppRating = { handleShowInAppRating() },
+      scope = this,
+      onShowInAppRating = { handleShowInAppRating() },
     )
   }
 
   LifecycleEventEffect(
-      event = Lifecycle.Event.ON_START,
+    event = Lifecycle.Event.ON_START,
   ) {
     viewModel.handleAnalyticsMarkOpened()
   }
 }
 
+
 @Composable
 fun MainEntry(
     modifier: Modifier = Modifier,
     appName: String,
-    allDestinations: List<MainView>,
-    pagerState: PagerState,
+
+  // Settings navigation
+    settingsLaunchWantsEmit: MutableState<Boolean>,
 
     // Action
     onShowInAppRating: () -> Unit,
@@ -192,6 +231,14 @@ fun MainEntry(
   val owner = LocalLifecycleOwner.current
   val lifecycleScope = owner.lifecycleScope
 
+  val allDestinations = rememberAllDestinations()
+  val pagerState =
+    rememberPagerState(
+      initialPage = 0,
+      initialPageOffsetFraction = 0F,
+      pageCount = { allDestinations.size },
+    )
+
   val handleTabSelected by rememberUpdatedState { tab: MainView ->
     // Click fires the index to update
     // The index updating is caught by the snapshot flow
@@ -209,6 +256,7 @@ fun MainEntry(
       pagerState = pagerState,
       allDestinations = allDestinations,
       dispatchers = dispatchers,
+     settingsLaunchWantsEmit =  settingsLaunchWantsEmit,
       onShowInAppRating = { handleShowInAppRating() },
       onToggleProxy = { viewModel.handleToggleProxy() },
   )

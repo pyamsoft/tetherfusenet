@@ -138,34 +138,6 @@ class MainActivity : ComponentActivity() {
     }
   }
 
-  @Composable
-  private fun ForcedSettingsScrollEvent(
-      allDestinations: List<MainView>,
-      pagerState: PagerState,
-  ) {
-    val forceScrollToSettings = settingsLaunchWantsEmit.value
-    if (forceScrollToSettings) {
-      // Use this so we don't constantly force re-renders in the effect
-      val handleResetSettingsEmit by rememberUpdatedState {
-        settingsLaunchWantsEmit.value = false
-      }
-
-      LaunchedEffect(
-          allDestinations,
-          pagerState,
-      ) {
-        val settingsIndex = allDestinations.indexOfFirst { it == MainView.SETTINGS }
-        if (settingsIndex >= 0) {
-          pagerState.animateScrollToPage(settingsIndex)
-        }
-
-        // Reset assuming we have scrolled.
-        // No-op if we have not scrolled
-        handleResetSettingsEmit()
-      }
-    }
-  }
-
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     setupActivity()
@@ -178,16 +150,7 @@ class MainActivity : ComponentActivity() {
       val theme by vm.mode.collectAsStateWithLifecycle()
       val isMaterialYou by vm.isMaterialYou.collectAsStateWithLifecycle()
 
-      val allDestinations = rememberAllDestinations()
-      val pagerState =
-          rememberPagerState(
-              initialPage = 0,
-              initialPageOffsetFraction = 0F,
-              pageCount = { allDestinations.size },
-          )
-
       SaveStateDisposableEffect(vm)
-      ForcedSettingsScrollEvent(allDestinations, pagerState)
 
       TFTheme(
           dispatchers = dis,
@@ -203,10 +166,9 @@ class MainActivity : ComponentActivity() {
         )
         MainEntry(
             modifier = Modifier.fillMaxSize(),
+            settingsLaunchWantsEmit = settingsLaunchWantsEmit,
             appName = appName,
-            allDestinations = allDestinations,
-            pagerState = pagerState,
-            onShowInAppRating = { handleShowInAppRating() },
+        onShowInAppRating = { handleShowInAppRating() },
             onUpdateTile = {
               ToggleProxyTileService.updateTile(this)
               StartProxyTileService.updateTile(this)
