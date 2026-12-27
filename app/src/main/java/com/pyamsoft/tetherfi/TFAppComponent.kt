@@ -35,6 +35,7 @@ import com.pyamsoft.pydroid.core.ThreadEnforcer
 import com.pyamsoft.pydroid.notify.NotifyGuard
 import com.pyamsoft.pydroid.ui.theme.Theming
 import com.pyamsoft.pydroid.util.AppDispatchers
+import com.pyamsoft.tetherfi.automation.BluetoothAutomationController
 import com.pyamsoft.tetherfi.behavior.BehaviorAppModule
 import com.pyamsoft.tetherfi.core.CoreAppModule
 import com.pyamsoft.tetherfi.core.InAppRatingPreferences
@@ -125,6 +126,8 @@ private val Context.dataStore: DataStore<Preferences> by
         ],
 )
 internal interface TFAppComponent {
+
+  fun bluetoothAutomationController(): BluetoothAutomationController
 
   @CheckResult fun plusMain(): MainComponent.Factory
 

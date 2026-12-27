@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="bluetooth_automation_title">Bluetooth automation</string>
+  <string name="bluetooth_automation_description">Any selected device can start sharing. When the active device disconnects, sharing stops and restarts for another selected device if one is connected.</string>
+  <string name="bluetooth_automation_poll_interval">Bluetooth polling interval</string>
+  <string name="bluetooth_automation_poll_every">Check every %1$d seconds</string>
+  <string name="bluetooth_automation_polling">Checking selected Bluetooth devices every %1$d seconds</string>
+  <string name="bluetooth_automation_poll_battery">Screen-off polling uses battery. Allow unrestricted battery use for TetherFuseNet to keep checks running during deep sleep.</string>
+  <string name="bluetooth_automation_battery_settings">Open battery optimization settings</string>
+  <string name="bluetooth_automation_choose">Choose Bluetooth device</string>
+  <string name="bluetooth_automation_add">Add device</string>
+  <string name="bluetooth_automation_change">Change</string>
+  <string name="bluetooth_automation_remove">Remove</string>
+  <string name="bluetooth_automation_no_devices">Pair the car or another Bluetooth device in Android settings first.</string>
+  <string name="bluetooth_automation_permission_required">Allow Nearby devices access to choose a paired Bluetooth device.</string>
+  <string name="bluetooth_automation_no_more_devices">All paired Bluetooth devices are already selected. Pair another device in Android settings to add it.</string>
+  <string name="bluetooth_automation_setup_failed">Could not set up Bluetooth automation. Check that Bluetooth and Location are on, then try again.</string>
+  <string name="bluetooth_automation_disable_failed">Could not remove the Bluetooth device. Try again.</string>
+  <string name="bluetooth_automation_device">selected Bluetooth device</string>
+  <string name="bluetooth_automation_blocked">Bluetooth automation could not start internet sharing. Open TetherFuseNet to check hotspot setup.</string>
+</resources>

@@ -26,6 +26,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
 
 @Singleton
@@ -42,7 +43,8 @@ internal constructor(
   // Use the MSF so that operations are thread safe
   private val job = MutableStateFlow<Job?>(null)
 
-  fun cancel() = job.update { j ->
+  fun cancel(): Job? {
+    val j = job.getAndUpdate { null }
     if (j == null) {
       Timber.w { "cancel() called but no Job exists!" }
     } else {
@@ -52,7 +54,7 @@ internal constructor(
         j.cancel()
       }
     }
-    return@update null
+    return j
   }
 
   fun start(service: Service) = job.update { j ->

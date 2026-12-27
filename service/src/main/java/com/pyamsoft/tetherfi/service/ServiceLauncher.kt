@@ -25,8 +25,12 @@ import com.pyamsoft.tetherfi.server.broadcast.BroadcastStatus
 import com.pyamsoft.tetherfi.server.proxy.ProxyStatus
 import com.pyamsoft.tetherfi.server.status.RunningStatus
 import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Job
 import org.jetbrains.annotations.VisibleForTesting
 
+@Singleton
 class ServiceLauncher
 @Inject
 @VisibleForTesting
@@ -38,17 +42,69 @@ constructor(
 ) {
 
   private val foregroundService by lazy { Intent(context, foregroundServiceClass) }
+  private var bluetoothOwned = false
+  private var manuallyStarted = false
+  private var foregroundCreated = false
+  private var bluetoothShutdown: CompletableDeferred<Unit>? = null
 
   /** Start the service */
+  @Synchronized
   fun startForeground() {
     Timber.d { "Start Foreground Service!" }
     ContextCompat.startForegroundService(context, foregroundService)
+    bluetoothOwned = false
+    manuallyStarted = true
+  }
+
+  /** Start a session that will be stopped when its selected Bluetooth device disconnects. */
+  @Synchronized
+  fun startForegroundFromBluetooth() {
+    if (manuallyStarted || bluetoothOwned || bluetoothShutdown?.isCompleted == false) return
+    ContextCompat.startForegroundService(context, foregroundService)
+    bluetoothOwned = true
+  }
+
+  @Synchronized
+  fun stopForegroundFromBluetooth() {
+    if (!bluetoothOwned) return
+    if (foregroundCreated) bluetoothShutdown = CompletableDeferred()
+    if (!requestForegroundStop()) bluetoothShutdown?.complete(Unit)
+  }
+
+  @Synchronized fun isBluetoothOwned(): Boolean = bluetoothOwned
+
+  suspend fun awaitBluetoothShutdown() {
+    val pending = synchronized(this) { bluetoothShutdown }
+    pending?.await()
   }
 
   /** Stop the service */
+  @Synchronized
   fun stopForeground() {
+    requestForegroundStop()
+  }
+
+  private fun requestForegroundStop(): Boolean {
     Timber.d { "Stop Foreground Service!" }
-    context.stopService(foregroundService)
+    val stopped = context.stopService(foregroundService)
+    bluetoothOwned = false
+    manuallyStarted = false
+    return stopped
+  }
+
+  @Synchronized
+  fun onForegroundCreated() {
+    foregroundCreated = true
+  }
+
+  @Synchronized
+  fun onForegroundDestroyed(cleanup: Job? = null) {
+    foregroundCreated = false
+    bluetoothOwned = false
+    manuallyStarted = false
+    val shutdown = bluetoothShutdown ?: return
+    if (cleanup == null) shutdown.complete(Unit)
+    else cleanup.invokeOnCompletion { shutdown.complete(Unit) }
   }
 
   /** If the hotspot is in error state, we reset it so that it can start again */

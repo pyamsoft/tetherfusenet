@@ -16,12 +16,14 @@
 
 package com.pyamsoft.tetherfi.settings
 
+import android.os.Build
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import com.pyamsoft.pydroid.ui.inject.rememberComposableInjector
 import com.pyamsoft.pydroid.ui.util.rememberNotNull
+import com.pyamsoft.tetherfi.automation.BluetoothAutomationSettings
 
 @Composable
 fun SettingsEntry(
@@ -37,5 +39,11 @@ fun SettingsEntry(
       topPadding = topPadding,
       appEnvironment = appEnvironment,
       listState = lazyListState,
+      bluetoothAutomation =
+          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
+            { BluetoothAutomationSettings() }
+          } else {
+            null
+          },
   )
 }

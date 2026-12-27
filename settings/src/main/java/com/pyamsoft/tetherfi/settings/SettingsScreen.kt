@@ -35,6 +35,7 @@ import com.pyamsoft.tetherfi.ui.LANDSCAPE_MAX_WIDTH
 
 private enum class SettingsItems {
   EXTRA_TOP_PADDING,
+  BLUETOOTH_AUTOMATION,
   EXTRA_BOTTOM_PADDING,
 }
 
@@ -44,6 +45,7 @@ fun SettingsScreen(
     topPadding: Dp,
     listState: LazyListState,
     appEnvironment: AppDevEnvironment,
+    bluetoothAutomation: (@Composable () -> Unit)? = null,
 ) {
   val context = LocalContext.current
 
@@ -75,6 +77,11 @@ fun SettingsScreen(
         }
       },
       extraBottomContent = {
+        if (bluetoothAutomation != null) {
+          item(contentType = SettingsItems.BLUETOOTH_AUTOMATION) {
+            bluetoothAutomation()
+          }
+        }
         item(contentType = SettingsItems.EXTRA_BOTTOM_PADDING) {
           BottomPadding()
         }

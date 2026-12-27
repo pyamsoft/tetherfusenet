@@ -15,6 +15,13 @@
   ~ limitations under the License.
   -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-feature android:name="android.software.companion_device_setup" android:required="false" />
+  <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
+  <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+  <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+  <uses-permission android:name="android.permission.REQUEST_OBSERVE_COMPANION_DEVICE_PRESENCE" />
+  <uses-permission android:name="android.permission.REQUEST_COMPANION_START_FOREGROUND_SERVICES_FROM_BACKGROUND" />
+
   <application
     android:name=".TFApp"
     android:allowBackup="true"
@@ -83,6 +90,29 @@
       android:exported="false"
       android:foregroundServiceType="connectedDevice"
     />
+
+    <service
+      android:name=".automation.BluetoothAutomationService"
+      android:exported="true"
+      android:permission="android.permission.BIND_COMPANION_DEVICE_SERVICE"
+    >
+      <intent-filter>
+        <action android:name="android.companion.CompanionDeviceService" />
+      </intent-filter>
+    </service>
+
+    <service
+      android:name=".automation.BluetoothPollingService"
+      android:exported="false"
+      android:foregroundServiceType="connectedDevice"
+    />
+
+    <receiver android:name=".automation.BluetoothAutomationBootReceiver" android:exported="false">
+      <intent-filter>
+        <action android:name="android.intent.action.BOOT_COMPLETED" />
+        <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+      </intent-filter>
+    </receiver>
 
     <!--
               https://developer.android.com/develop/ui/views/quicksettings-tiles#create-declare-tileservice
