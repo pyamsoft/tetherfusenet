@@ -23,12 +23,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pyamsoft.pydroid.arch.SaveStateDisposableEffect
 import com.pyamsoft.pydroid.ui.inject.rememberComposableInjector
 import com.pyamsoft.pydroid.ui.util.rememberNotNull
 import com.pyamsoft.tetherfi.server.status.RunningStatus
-import com.pyamsoft.tetherfi.ui.ServerPortTypes
 import com.pyamsoft.tetherfi.ui.ServerViewState
+import com.pyamsoft.tetherfi.wireguard.WireGuardSettings
 
 /** On mount hooks */
 @Composable
@@ -74,10 +75,11 @@ fun StatusEntry(
     onUpdateTile: (RunningStatus) -> Unit,
 
     // Error
-    onEnableChangeFailed: (ServerPortTypes) -> Unit,
 ) {
   val component = rememberComposableInjector { StatusInjector() }
   val viewModel = rememberNotNull(component.viewModel)
+  val wireGuardGateway = rememberNotNull(component.wireGuardGateway)
+  val wireGuardEnabled by wireGuardGateway.enabled.collectAsStateWithLifecycle(initialValue = false)
 
   val handleToggleProxy by rememberUpdatedState(onToggleProxy)
   val handleOpenNetworkError by rememberUpdatedState(onOpenNetworkError)
@@ -97,10 +99,11 @@ fun StatusEntry(
       lazyListState = lazyListState,
       serverViewState = serverViewState,
       appName = appName,
+      showProxyControls = !wireGuardEnabled,
+      wireGuardControls = { WireGuardSettings(gateway = wireGuardGateway, modifier = it) },
       onShowQRCode = onShowQRCode,
       onRefreshConnection = onRefreshConnection,
       onJumpToHowTo = onJumpToHowTo,
-      onEnableChangeFailed = onEnableChangeFailed,
       onHttpEnabledChanged = onHttpEnabledChanged,
       onSocksEnabledChanged = onSocksEnabledChanged,
       onPortChanged = onPortChanged,

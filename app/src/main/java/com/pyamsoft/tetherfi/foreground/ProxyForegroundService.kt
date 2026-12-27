@@ -27,14 +27,16 @@ import com.pyamsoft.tetherfi.ObjectGraph
 import com.pyamsoft.tetherfi.core.Timber
 import com.pyamsoft.tetherfi.service.ServiceScope
 import com.pyamsoft.tetherfi.service.notification.NotificationLauncher
+import com.pyamsoft.tetherfi.wireguard.WireGuardGateway
 import javax.inject.Inject
 
 internal class ProxyForegroundService internal constructor() : Service() {
 
+  @Inject internal lateinit var wireGuardGateway: WireGuardGateway
   @Inject @JvmField internal var serviceScope: ServiceScope? = null
 
   private fun start() {
-    serviceScope.requireNotNull().start(service = this)
+    serviceScope.requireNotNull().start(service = this, onRun = wireGuardGateway::run)
   }
 
   @CheckResult

@@ -27,6 +27,7 @@ import javax.inject.Singleton
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 @Singleton
 class ServiceScope
@@ -55,7 +56,7 @@ internal constructor(
     return@update null
   }
 
-  fun start(service: Service) = job.update { j ->
+  fun start(service: Service, onRun: suspend () -> Unit = {}) = job.update { j ->
     if (j != null) {
       Timber.w { "start() called but runner Job already exists!" }
       return@update j
@@ -69,6 +70,7 @@ internal constructor(
 
       Timber.d { "Service scope start() launched!" }
       notificationWatcher.watch(scope = scope)
+      launch { onRun() }
       runner.start(scope = scope)
     }
   }

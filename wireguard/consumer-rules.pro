@@ -1,0 +1,1 @@
+-keep class com.pyamsoft.tetherfi.wireguard.WireGuardNative { native <methods>; }

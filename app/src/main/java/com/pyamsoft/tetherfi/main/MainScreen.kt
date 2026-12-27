@@ -27,13 +27,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,7 +41,6 @@ import com.pyamsoft.tetherfi.server.broadcast.BroadcastType
 import com.pyamsoft.tetherfi.server.network.PreferredNetwork
 import com.pyamsoft.tetherfi.server.status.RunningStatus
 import com.pyamsoft.tetherfi.service.prereq.HotspotStartBlocker
-import com.pyamsoft.tetherfi.ui.ServerPortTypes
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.jetbrains.annotations.TestOnly
 
@@ -83,23 +77,8 @@ fun MainScreen(
     // Tile
     onUpdateTile: (RunningStatus) -> Unit,
 ) {
-  val [snackbarError, setSnackbarError] = remember { mutableStateOf<ServerPortTypes?>(null) }
-  val snackbarHostState = remember { SnackbarHostState() }
-
-  LaunchedEffect(snackbarError, snackbarHostState, setSnackbarError) {
-    if (snackbarError != null) {
-      snackbarHostState.showSnackbar(
-          message = "You must enable at least one proxy type.",
-          duration = SnackbarDuration.Short,
-      )
-
-      setSnackbarError(null)
-    }
-  }
-
   Scaffold(
       modifier = modifier.fillMaxSize(),
-      snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
       topBar = {
         MainTopBar(
             modifier = Modifier.fillMaxWidth(),
@@ -146,7 +125,6 @@ fun MainScreen(
           onHttpEnabledChanged = onHttpEnabledChanged,
           onSocksEnabledChanged = onSocksEnabledChanged,
           onPortChanged = onPortChanged,
-          onEnableChangeFailed = { setSnackbarError(it) },
       )
     }
   }

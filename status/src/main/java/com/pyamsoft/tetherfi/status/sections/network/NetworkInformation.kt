@@ -42,7 +42,6 @@ import com.pyamsoft.tetherfi.server.status.RunningStatus
 import com.pyamsoft.tetherfi.status.MutableStatusViewState
 import com.pyamsoft.tetherfi.status.StatusViewState
 import com.pyamsoft.tetherfi.ui.LANDSCAPE_MAX_WIDTH
-import com.pyamsoft.tetherfi.ui.ServerPortTypes
 import com.pyamsoft.tetherfi.ui.ServerViewState
 import com.pyamsoft.tetherfi.ui.test.TEST_PASSWORD
 import com.pyamsoft.tetherfi.ui.test.TEST_SSID
@@ -76,7 +75,6 @@ internal fun LazyListScope.renderNetworkInformation(
     onHttpEnabledChanged: (Boolean) -> Unit,
     onSocksEnabledChanged: (Boolean) -> Unit,
     onPortChanged: (Int) -> Unit,
-    onEnableChangeFailed: (ServerPortTypes) -> Unit,
 
     // Connections
     onShowQRCode: () -> Unit,
@@ -89,6 +87,7 @@ internal fun LazyListScope.renderNetworkInformation(
     // Jump links
     onJumpToHowTo: () -> Unit,
     onViewSlowSpeedHelp: () -> Unit,
+    showProxyControls: Boolean = true,
 ) {
   item(
       contentType = NetworkStatusWidgetsContentTypes.NETWORK_ERROR,
@@ -156,7 +155,7 @@ internal fun LazyListScope.renderNetworkInformation(
         onSocksEnabledChanged = onSocksEnabledChanged,
         onPortChanged = onPortChanged,
         onTogglePasswordVisibility = onTogglePasswordVisibility,
-        onEnableChangeFailed = onEnableChangeFailed,
+        showProxyControls = showProxyControls,
     )
   } else {
     renderRunningItems(
@@ -170,6 +169,7 @@ internal fun LazyListScope.renderNetworkInformation(
         onShowNetworkError = onShowNetworkError,
         onJumpToHowTo = onJumpToHowTo,
         onViewSlowSpeedHelp = onViewSlowSpeedHelp,
+        showProxyControls = showProxyControls,
     )
   }
 }
@@ -211,7 +211,6 @@ private fun PreviewNetworkInformation(
         onShowHotspotError = {},
         onTogglePasswordVisibility = {},
         onViewSlowSpeedHelp = {},
-        onEnableChangeFailed = {},
     )
   }
 }

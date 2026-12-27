@@ -200,6 +200,7 @@ dependencies {
   implementation(project(":status"))
   implementation(project(":tile"))
   implementation(project(":ui"))
+  implementation(project(":wireguard"))
 
   testImplementation(libs.kotlin.test)
   testImplementation(libs.kotlinx.coroutines.test)

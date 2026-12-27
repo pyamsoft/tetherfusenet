@@ -19,11 +19,13 @@ package com.pyamsoft.tetherfi.status
 import androidx.activity.ComponentActivity
 import com.pyamsoft.pydroid.ui.inject.ComposableInjector
 import com.pyamsoft.tetherfi.ObjectGraph
+import com.pyamsoft.tetherfi.wireguard.WireGuardGateway
 import javax.inject.Inject
 
 internal class StatusInjector : ComposableInjector() {
 
   @JvmField @Inject internal var viewModel: StatusViewModeler? = null
+  @JvmField @Inject internal var wireGuardGateway: WireGuardGateway? = null
 
   override fun onInject(activity: ComponentActivity) {
     ObjectGraph.ActivityScope.retrieve(activity).plusStatus().create().inject(this)
@@ -31,5 +33,6 @@ internal class StatusInjector : ComposableInjector() {
 
   override fun onDispose() {
     viewModel = null
+    wireGuardGateway = null
   }
 }

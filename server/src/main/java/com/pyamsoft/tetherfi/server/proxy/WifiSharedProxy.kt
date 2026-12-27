@@ -38,19 +38,23 @@ import com.pyamsoft.tetherfi.server.event.ServerShutdownEvent
 import com.pyamsoft.tetherfi.server.lock.Locker
 import com.pyamsoft.tetherfi.server.proxy.manager.ProxyManager
 import com.pyamsoft.tetherfi.server.status.RunningStatus
+import com.pyamsoft.tetherfi.server.status.WireGuardServiceStatus
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
@@ -70,6 +74,7 @@ internal constructor(
     private val shutdownBus: EventBus<ServerShutdownEvent>,
     private val appEnvironment: AppDevEnvironment,
     private val preferences: ProxyPreferences,
+    private val wireGuard: WireGuardServiceStatus,
     private val dispatchers: AppDispatchers,
     status: ProxyStatus,
 ) : BaseServer(status), SharedProxy {
@@ -136,12 +141,22 @@ internal constructor(
   }
 
   private suspend fun proxyLoop(
-      scope: CoroutineScope,
       lock: Locker.Lock,
       info: BroadcastNetworkStatus.ConnectionInfo.Connected,
       isHttpEnabled: Boolean,
       isSocksEnabled: Boolean,
+      isWireGuardEnabled: Boolean,
   ) {
+    if (isWireGuardEnabled) {
+      wireGuard.state
+          .filterNotNull()
+          .filter { it.enabled }
+          .collect { current ->
+            status.set(current.status, clearError = true)
+          }
+      return
+    }
+
     val fakeError = appEnvironment.isProxyFakeError
     if (fakeError.first()) {
       Timber.w { "DEBUG forcing Fake Proxy Error" }
@@ -150,12 +165,15 @@ internal constructor(
     }
 
     if (!isHttpEnabled && !isSocksEnabled) {
-      Timber.w { "Cannot run proxy. HTTP and SOCKS both disabled" }
       status.set(
-          RunningStatus.ProxyError(RuntimeException("Must enable either HTTP or SOCKS server")),
+          RunningStatus.ProxyError(
+              IllegalStateException("Enable WireGuard, HTTP or SOCKS to share internet"),
+          ),
+          clearError = true,
       )
+      awaitCancellation()
     } else {
-      scope.launch(context = dispatchers.default) {
+      wireGuard.withTransport {
         beginProxyLoop(
             lock = lock,
             info = info,
@@ -209,31 +227,19 @@ internal constructor(
       isSocksEnabled: Boolean,
   ) {
     try {
-      // Launch a new scope so this function won't proceed to finally block until the scope is
-      // completed/cancelled
-      //
-      // This will suspend until the proxy server loop dies
-      coroutineScope {
-        // Mark proxy launching
-        Timber.d { "Starting proxy server ..." }
-        status.set(RunningStatus.Starting, clearError = true)
-
-        watchServerReadyStatus()
-
-        // Notify the client connection watcher that we have started
-        launch(context = dispatchers.default) { startedClients.started() }
-
-        // Start the proxy server loop
-        launch(context = dispatchers.default) {
-          proxyLoop(
-              scope = this,
-              lock = lock,
-              info = info,
-              isHttpEnabled = isHttpEnabled,
-              isSocksEnabled = isSocksEnabled,
-          )
-        }
-      }
+      wireGuard.state
+          .filterNotNull()
+          .map { it.enabled }
+          .distinctUntilChanged()
+          .collectLatest { isWireGuardEnabled ->
+            reset()
+            status.set(RunningStatus.Starting, clearError = true)
+            coroutineScope {
+              if (!isWireGuardEnabled) watchServerReadyStatus()
+              launch(context = dispatchers.default) { startedClients.started() }
+              proxyLoop(lock, info, isHttpEnabled, isSocksEnabled, isWireGuardEnabled)
+            }
+          }
     } finally {
       Timber.d { "Stopped Proxy Server" }
     }

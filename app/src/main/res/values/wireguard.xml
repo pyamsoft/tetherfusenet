@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="wireguard_title">WireGuard tethering</string>
+  <string name="wireguard_waiting">Waiting for sharing to start.</string>
+  <string name="wireguard_listening">WireGuard is ready.</string>
+  <string name="wireguard_export_address">Phone IP address</string>
+  <string name="wireguard_export_port">WireGuard uses UDP port %1$d.</string>
+  <string name="wireguard_export_invalid_address">Enter a valid IPv4 address.</string>
+  <string name="wireguard_standard_setup">Import the .conf profile in your WireGuard client. Join TetherFuseNet Wi-Fi when you want to connect.</string>
+  <string name="wireguard_export">Export .conf profile</string>
+  <string name="wireguard_exported">Profile exported. Keep the file private and delete it after importing.</string>
+  <string name="wireguard_error">WireGuard could not complete the operation.</string>
+</resources>

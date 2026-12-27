@@ -18,5 +18,5 @@ package com.pyamsoft.tetherfi.server.proxy.session.netty
 
 fun interface NettyServerStopper {
 
-  fun stop()
+  suspend fun stop()
 }

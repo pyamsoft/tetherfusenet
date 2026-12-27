@@ -49,7 +49,6 @@ import com.pyamsoft.tetherfi.server.status.RunningStatus
 import com.pyamsoft.tetherfi.ui.LANDSCAPE_MAX_WIDTH
 import com.pyamsoft.tetherfi.ui.LoadingSpinner
 import com.pyamsoft.tetherfi.ui.STATIC_HOTSPOT_ERROR
-import com.pyamsoft.tetherfi.ui.ServerPortTypes
 import com.pyamsoft.tetherfi.ui.ServerViewState
 import com.pyamsoft.tetherfi.ui.renderPYDroidExtras
 import com.pyamsoft.tetherfi.ui.test.TEST_PASSWORD
@@ -62,6 +61,7 @@ private enum class StatusScreenContentTypes {
   TOP_SPACER,
   BUTTON,
   LOADING,
+  WIREGUARD,
 }
 
 @Composable
@@ -85,7 +85,6 @@ fun StatusScreen(
     onHttpEnabledChanged: (Boolean) -> Unit,
     onSocksEnabledChanged: (Boolean) -> Unit,
     onPortChanged: (Int) -> Unit,
-    onEnableChangeFailed: (ServerPortTypes) -> Unit,
 
     // Status buttons
     onShowQRCode: () -> Unit,
@@ -104,6 +103,8 @@ fun StatusScreen(
     // Jump links
     onJumpToHowTo: () -> Unit,
     onViewSlowSpeedHelp: () -> Unit,
+    wireGuardControls: (@Composable (Modifier) -> Unit)? = null,
+    showProxyControls: Boolean = true,
 ) {
   val wiDiStatus by serverViewState.wiDiStatus.collectAsStateWithLifecycle()
   val proxyStatus by serverViewState.proxyStatus.collectAsStateWithLifecycle()
@@ -192,6 +193,17 @@ fun StatusScreen(
         onShowProxyError = onShowProxyError,
     )
 
+    if (wireGuardControls != null) {
+      item(
+          key = StatusScreenContentTypes.WIREGUARD,
+          contentType = StatusScreenContentTypes.WIREGUARD,
+      ) {
+        wireGuardControls(
+            Modifier.width(LANDSCAPE_MAX_WIDTH).padding(vertical = MaterialTheme.keylines.baseline),
+        )
+      }
+    }
+
     when (loadingState) {
       StatusViewState.LoadingState.NONE,
       StatusViewState.LoadingState.LOADING -> {
@@ -213,6 +225,7 @@ fun StatusScreen(
             state = state,
             serverViewState = serverViewState,
             isEditable = isEditable,
+            showProxyControls = showProxyControls,
             wiDiStatus = wiDiStatus,
             proxyStatus = proxyStatus,
             onSsidChanged = onSsidChanged,
@@ -230,7 +243,6 @@ fun StatusScreen(
             onViewSlowSpeedHelp = onViewSlowSpeedHelp,
             onSelectBroadcastType = onSelectBroadcastType,
             onSelectPreferredNetwork = onSelectPreferredNetwork,
-            onEnableChangeFailed = onEnableChangeFailed,
         )
       }
     }
@@ -283,7 +295,6 @@ private fun PreviewStatusScreen(
       onViewSlowSpeedHelp = {},
       onSelectBroadcastType = {},
       onSelectPreferredNetwork = {},
-      onEnableChangeFailed = {},
   )
 }
 

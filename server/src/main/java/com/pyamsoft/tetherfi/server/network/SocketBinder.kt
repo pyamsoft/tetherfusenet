@@ -18,12 +18,15 @@ package com.pyamsoft.tetherfi.server.network
 
 import android.net.Network
 import androidx.annotation.CheckResult
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 
 fun interface SocketBinder {
 
   suspend fun withMobileDataNetworkActive(block: suspend (NetworkBinder) -> Unit)
 
   fun interface NetworkBinder {
+    fun preferredNetworkChanges(): Flow<Network?> = flowOf(null)
 
     @CheckResult fun resolvePreferredNetwork(): Network?
   }

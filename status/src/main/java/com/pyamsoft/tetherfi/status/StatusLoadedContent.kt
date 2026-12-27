@@ -45,7 +45,6 @@ import com.pyamsoft.tetherfi.status.sections.broadcast.renderBroadcastFrequency
 import com.pyamsoft.tetherfi.status.sections.network.renderNetworkInformation
 import com.pyamsoft.tetherfi.ui.BottomPadding
 import com.pyamsoft.tetherfi.ui.LANDSCAPE_MAX_WIDTH
-import com.pyamsoft.tetherfi.ui.ServerPortTypes
 import com.pyamsoft.tetherfi.ui.ServerViewState
 import com.pyamsoft.tetherfi.ui.renderLinks
 import com.pyamsoft.tetherfi.ui.test.TEST_PASSWORD
@@ -79,7 +78,6 @@ internal fun LazyListScope.renderLoadedContent(
     onHttpEnabledChanged: (Boolean) -> Unit,
     onSocksEnabledChanged: (Boolean) -> Unit,
     onPortChanged: (Int) -> Unit,
-    onEnableChangeFailed: (ServerPortTypes) -> Unit,
 
     // Status button
     onShowQRCode: () -> Unit,
@@ -95,10 +93,12 @@ internal fun LazyListScope.renderLoadedContent(
     // Jump links
     onJumpToHowTo: () -> Unit,
     onViewSlowSpeedHelp: () -> Unit,
+    showProxyControls: Boolean = true,
 ) {
   renderNetworkInformation(
       itemModifier = itemModifier,
       isEditable = isEditable,
+      showProxyControls = showProxyControls,
       appName = appName,
       state = state,
       serverViewState = serverViewState,
@@ -109,7 +109,6 @@ internal fun LazyListScope.renderLoadedContent(
       onHttpEnabledChanged = onHttpEnabledChanged,
       onSocksEnabledChanged = onSocksEnabledChanged,
       onPortChanged = onPortChanged,
-      onEnableChangeFailed = onEnableChangeFailed,
       onTogglePasswordVisibility = onTogglePasswordVisibility,
       onShowQRCode = onShowQRCode,
       onRefreshConnection = onRefreshConnection,
@@ -227,7 +226,6 @@ private fun PreviewLoadedContent(
         onViewSlowSpeedHelp = {},
         onSelectBroadcastType = {},
         onSelectPreferredNetwork = {},
-        onEnableChangeFailed = {},
     )
   }
 }

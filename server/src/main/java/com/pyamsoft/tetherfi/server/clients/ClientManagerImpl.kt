@@ -56,6 +56,7 @@ internal constructor(
     private val shutdownBus: EventBus<ServerShutdownEvent>,
     private val tweakPreferences: TweakPreferences,
     private val dispatchers: AppDispatchers,
+    private val wireGuardActivity: WireGuardClientActivity,
 ) :
     BlockedClientTracker,
     BlockedClients,
@@ -152,7 +153,8 @@ internal constructor(
 
   private suspend fun shutdownWithNoClients() {
     if (isShutdownWithNoClientsEnabled()) {
-      if (allowedClients.value.isEmpty()) {
+      val cutoff = clock.millis() - NO_CLIENTS_TIMER_PERIOD.inWholeMilliseconds
+      if (allowedClients.value.isEmpty() && !wireGuardActivity.hasTrafficSince(cutoff)) {
         Timber.d { "No clients are connected. Shutdown Proxy!" }
         shutdownBus.emit(ServerShutdownEvent(throwable = null))
       }

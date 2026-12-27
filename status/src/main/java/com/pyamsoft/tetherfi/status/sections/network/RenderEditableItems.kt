@@ -56,7 +56,6 @@ import com.pyamsoft.tetherfi.status.MutableStatusViewState
 import com.pyamsoft.tetherfi.status.R
 import com.pyamsoft.tetherfi.status.StatusViewState
 import com.pyamsoft.tetherfi.ui.LANDSCAPE_MAX_WIDTH
-import com.pyamsoft.tetherfi.ui.ServerPortTypes
 import com.pyamsoft.tetherfi.ui.ServerViewState
 import com.pyamsoft.tetherfi.ui.dialog.CardDialog
 import com.pyamsoft.tetherfi.ui.icons.IconPainters
@@ -82,10 +81,10 @@ internal fun LazyListScope.renderEditableItems(
     onSsidChanged: (CharSequence) -> Unit,
     onPasswordChanged: (CharSequence) -> Unit,
     onTogglePasswordVisibility: () -> Unit,
+    showProxyControls: Boolean = true,
     onHttpEnabledChanged: (Boolean) -> Unit,
     onSocksEnabledChanged: (Boolean) -> Unit,
     onPortChanged: (Int) -> Unit,
-    onEnableChangeFailed: (ServerPortTypes) -> Unit,
 ) {
   item(
       contentType = RenderEditableItemsContentTypes.EXPLAIN_EDIT_WIFI_DIRECT,
@@ -129,68 +128,63 @@ internal fun LazyListScope.renderEditableItems(
     }
   }
 
-  item(
-      contentType = RenderEditableItemsContentTypes.EDIT_PORTS,
-  ) {
-    val isHttpEnabled by serverViewState.isHttpEnabled.collectAsStateWithLifecycle()
-    val isSocksEnabled by serverViewState.isSocksEnabled.collectAsStateWithLifecycle()
+  if (showProxyControls)
+      item(
+          contentType = RenderEditableItemsContentTypes.EDIT_PORTS,
+      ) {
+        val isHttpEnabled by serverViewState.isHttpEnabled.collectAsStateWithLifecycle()
+        val isSocksEnabled by serverViewState.isSocksEnabled.collectAsStateWithLifecycle()
 
-    Card(
-        modifier = modifier.padding(top = MaterialTheme.keylines.content),
-        border =
-            BorderStroke(
-                width = 2.dp,
-                color = MaterialTheme.colorScheme.primaryContainer,
-            ),
-        shape = MaterialTheme.shapes.large,
-    ) {
-      Column {
-        Text(
-            modifier =
-                Modifier.padding(horizontal = MaterialTheme.keylines.content)
-                    .padding(top = MaterialTheme.keylines.content)
-                    .padding(bottom = MaterialTheme.keylines.baseline),
-            text = stringResource(R.string.editmode_hotspot_proxy_mode_title),
-            style =
-                MaterialTheme.typography.headlineSmall.copy(
-                    fontWeight = FontWeight.W700,
-                    color = MaterialTheme.colorScheme.primary,
+        Card(
+            modifier = modifier.padding(top = MaterialTheme.keylines.content),
+            border =
+                BorderStroke(
+                    width = 2.dp,
+                    color = MaterialTheme.colorScheme.primaryContainer,
                 ),
-        )
+            shape = MaterialTheme.shapes.large,
+        ) {
+          Column {
+            Text(
+                modifier =
+                    Modifier.padding(horizontal = MaterialTheme.keylines.content)
+                        .padding(top = MaterialTheme.keylines.content)
+                        .padding(bottom = MaterialTheme.keylines.baseline),
+                text = stringResource(R.string.editmode_hotspot_proxy_mode_title),
+                style =
+                    MaterialTheme.typography.headlineSmall.copy(
+                        fontWeight = FontWeight.W700,
+                        color = MaterialTheme.colorScheme.primary,
+                    ),
+            )
 
-        ExplainProxyPort(
-            modifier = modifier.padding(bottom = MaterialTheme.keylines.baseline),
-            portType = ServerPortTypes.HTTP,
-            titleRes = R.string.editmode_hotspot_proxy_http_title,
-            descriptionRes = R.string.editmode_hotspot_proxy_http_description,
-            isEnabled = isHttpEnabled,
-            isOtherEnabled = isSocksEnabled,
-            onEnabledChanged = onHttpEnabledChanged,
-            onEnableChangeFailed = onEnableChangeFailed,
-        )
+            ExplainProxyPort(
+                modifier = modifier.padding(bottom = MaterialTheme.keylines.baseline),
+                titleRes = R.string.editmode_hotspot_proxy_http_title,
+                descriptionRes = R.string.editmode_hotspot_proxy_http_description,
+                isEnabled = isHttpEnabled,
+                onEnabledChanged = onHttpEnabledChanged,
+            )
 
-        ExplainProxyPort(
-            modifier = modifier.padding(bottom = MaterialTheme.keylines.baseline),
-            portType = ServerPortTypes.SOCKS,
-            titleRes = R.string.editmode_hotspot_proxy_socks_title,
-            descriptionRes = R.string.editmode_hotspot_proxy_socks_description,
-            isEnabled = isSocksEnabled,
-            isOtherEnabled = isHttpEnabled,
-            onEnabledChanged = onSocksEnabledChanged,
-            onEnableChangeFailed = onEnableChangeFailed,
-        )
+            ExplainProxyPort(
+                modifier = modifier.padding(bottom = MaterialTheme.keylines.baseline),
+                titleRes = R.string.editmode_hotspot_proxy_socks_title,
+                descriptionRes = R.string.editmode_hotspot_proxy_socks_description,
+                isEnabled = isSocksEnabled,
+                onEnabledChanged = onSocksEnabledChanged,
+            )
 
-        EditProxyPort(
-            modifier =
-                Modifier.fillMaxWidth()
-                    .padding(horizontal = MaterialTheme.keylines.content)
-                    .padding(bottom = MaterialTheme.keylines.content),
-            serverViewState = serverViewState,
-            onPortChanged = onPortChanged,
-        )
+            EditProxyPort(
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .padding(horizontal = MaterialTheme.keylines.content)
+                        .padding(bottom = MaterialTheme.keylines.content),
+                serverViewState = serverViewState,
+                onPortChanged = onPortChanged,
+            )
+          }
+        }
       }
-    }
-  }
 }
 
 @Composable
@@ -283,13 +277,10 @@ private fun NetworkSetupExplainer(
 @Composable
 private fun ExplainProxyPort(
     modifier: Modifier = Modifier,
-    portType: ServerPortTypes,
     @StringRes titleRes: Int,
     @StringRes descriptionRes: Int,
     isEnabled: Boolean,
-    isOtherEnabled: Boolean,
     onEnabledChanged: (Boolean) -> Unit,
-    onEnableChangeFailed: (ServerPortTypes) -> Unit,
 ) {
   Column(
       modifier = modifier.padding(bottom = MaterialTheme.keylines.baseline),
@@ -310,13 +301,7 @@ private fun ExplainProxyPort(
       Switch(
           modifier = Modifier.padding(horizontal = MaterialTheme.keylines.content),
           checked = isEnabled,
-          onCheckedChange = {
-            if (isOtherEnabled) {
-              onEnabledChanged(it)
-            } else {
-              onEnableChangeFailed(portType)
-            }
-          },
+          onCheckedChange = onEnabledChanged,
       )
     }
 
@@ -354,7 +339,6 @@ private fun PreviewEditableItems(
         onSsidChanged = {},
         onPasswordChanged = {},
         onTogglePasswordVisibility = {},
-        onEnableChangeFailed = {},
         serverViewState = makeTestServerState(TestServerState.EMPTY, http, socks),
     )
   }

@@ -21,7 +21,6 @@ import com.pyamsoft.pydroid.core.ThreadEnforcer
 import com.pyamsoft.pydroid.util.AppDispatchers
 import com.pyamsoft.tetherfi.core.Timber
 import com.pyamsoft.tetherfi.server.ExpertPreferences
-import com.pyamsoft.tetherfi.server.ServerInternalApi
 import com.pyamsoft.tetherfi.server.broadcast.BroadcastNetworkStatus
 import com.pyamsoft.tetherfi.server.clients.AllowedClients
 import com.pyamsoft.tetherfi.server.clients.BlockedClients
@@ -38,7 +37,7 @@ import kotlinx.coroutines.withContext
 internal class DefaultProxyManagerFactory
 @Inject
 internal constructor(
-    @param:ServerInternalApi private val socketBinder: SocketBinder,
+    private val socketBinder: SocketBinder,
     @param:Named("debug") private val isDebug: Boolean,
     private val expertPreferences: ExpertPreferences,
     private val socketTagger: SocketTagger,

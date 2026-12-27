@@ -63,6 +63,7 @@ internal fun LazyListScope.renderRunningItems(
     onShowNetworkError: () -> Unit,
     onJumpToHowTo: () -> Unit,
     onViewSlowSpeedHelp: () -> Unit,
+    showProxyControls: Boolean = true,
 ) {
   item(
       contentType = RenderRunningItemsContentTypes.ERROR_TILES,
@@ -75,15 +76,16 @@ internal fun LazyListScope.renderRunningItems(
     )
   }
 
-  item(
-      contentType = RenderRunningItemsContentTypes.VIEW_HOWTO,
-  ) {
-    ViewInstructions(
-        modifier = modifier.padding(bottom = MaterialTheme.keylines.content * 2),
-        onJumpToHowTo = onJumpToHowTo,
-        onViewSlowSpeedHelp = onViewSlowSpeedHelp,
-    )
-  }
+  if (showProxyControls)
+      item(
+          contentType = RenderRunningItemsContentTypes.VIEW_HOWTO,
+      ) {
+        ViewInstructions(
+            modifier = modifier.padding(bottom = MaterialTheme.keylines.content * 2),
+            onJumpToHowTo = onJumpToHowTo,
+            onViewSlowSpeedHelp = onViewSlowSpeedHelp,
+        )
+      }
 
   item(
       contentType = RenderRunningItemsContentTypes.VIEW_SSID,
@@ -119,6 +121,7 @@ internal fun LazyListScope.renderRunningItems(
     ViewProxy(
         modifier = modifier.padding(bottom = MaterialTheme.keylines.baseline),
         serverViewState = serverViewState,
+        showProxyPort = showProxyControls,
     )
   }
 

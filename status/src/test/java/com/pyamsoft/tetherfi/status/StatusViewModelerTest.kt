@@ -142,8 +142,8 @@ class StatusViewModelerTest {
 
     // Custom WiFi Direct config is unavailable tests
     // TODO(Peter): Run this under robolectric for SDK split testing
-    assertEquals("", state.ssid.text)
-    assertEquals("", state.password.text)
+    assertEquals("", state.ssid.text.toString())
+    assertEquals("", state.password.text.toString())
     assertNull(state.band.value)
   }
 

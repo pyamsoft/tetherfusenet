@@ -28,14 +28,12 @@ import io.netty.channel.MultiThreadIoEventLoopGroup
 import io.netty.channel.nio.NioIoHandler
 import io.netty.channel.socket.SocketChannel
 import io.netty.channel.socket.nio.NioServerSocketChannel
-import io.netty.util.concurrent.Future
+import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.updateAndGet
 
 abstract class NettyProxy
 protected constructor(
@@ -52,21 +50,6 @@ protected constructor(
   private fun proxyDead() {
     Timber.d { "Netty is completely shutdown!" }
     onClosed()
-  }
-
-  private fun waitForDeath(
-      future: Future<*>,
-      thisState: MutableStateFlow<Boolean>,
-      otherState: StateFlow<Boolean>,
-  ) {
-    future.addListener { f ->
-      if (f.isDone) {
-        val dead = thisState.updateAndGet { true }
-        if (dead && otherState.value) {
-          proxyDead()
-        }
-      }
-    }
   }
 
   private fun serverStarted(scope: CoroutineScope, channel: Channel) {
@@ -119,24 +102,27 @@ protected constructor(
 
     val server = bootstrap.bind(host, port)
     val channel = server.channel()
+    val closed = CompletableDeferred<Unit>()
 
     channel.closeFuture().addListener {
       Timber.d { "Netty server is closing!" }
       serverStopped()
 
-      val bossDead = MutableStateFlow(false)
-      val workerDead = MutableStateFlow(false)
-
-      // Wait for pools to actually be dead, not just "starting shutdown"
-      waitForDeath(bossGroup.terminationFuture(), bossDead, workerDead)
-      waitForDeath(workerGroup.terminationFuture(), workerDead, bossDead)
-
-      Timber.d { "Shutdown thread pools" }
-      bossGroup.shutdownGracefully()
-      workerGroup.shutdownGracefully()
-
       Timber.d { "Closing server CoroutineScope" }
       serverScope.cancel()
+
+      val poolsRemaining = AtomicInteger(2)
+      for (group in listOf(bossGroup, workerGroup)) {
+        group.shutdownGracefully().addListener {
+          if (poolsRemaining.decrementAndGet() == 0) {
+            try {
+              proxyDead()
+            } finally {
+              closed.complete(Unit)
+            }
+          }
+        }
+      }
     }
 
     server.apply {
@@ -161,6 +147,7 @@ protected constructor(
         Timber.d { "Stopping Netty server gracefully" }
         channel.close()
       }
+      closed.await()
     }
   }
 

@@ -58,12 +58,13 @@ import com.pyamsoft.tetherfi.ui.rememberServerSSID
 internal fun ViewProxy(
     modifier: Modifier = Modifier,
     serverViewState: ServerViewState,
+    showProxyPort: Boolean = true,
 ) {
   val connection by serverViewState.connection.collectAsStateWithLifecycle()
   val ipAddress = rememberServerHostname(connection)
 
-  val portNumber by serverViewState.port.collectAsStateWithLifecycle()
-  val httpPort = rememberPortNumber(portNumber)
+  val isHttpEnabled by serverViewState.isHttpEnabled.collectAsStateWithLifecycle()
+  val isSocksEnabled by serverViewState.isSocksEnabled.collectAsStateWithLifecycle()
 
   Column(
       modifier = modifier,
@@ -79,13 +80,11 @@ internal fun ViewProxy(
             ),
     )
 
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    if (showProxyPort && (isHttpEnabled || isSocksEnabled)) {
+      val portNumber by serverViewState.port.collectAsStateWithLifecycle()
       StatusItem(
-          modifier = Modifier.padding(end = MaterialTheme.keylines.content),
           title = stringResource(R.string.hotspot_proxy_port),
-          value = httpPort,
+          value = rememberPortNumber(portNumber),
           valueStyle =
               MaterialTheme.typography.titleLarge.copy(
                   fontWeight = FontWeight.W400,

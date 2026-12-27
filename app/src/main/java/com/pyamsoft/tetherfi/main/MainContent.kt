@@ -30,7 +30,6 @@ import com.pyamsoft.tetherfi.info.InfoEntry
 import com.pyamsoft.tetherfi.server.status.RunningStatus
 import com.pyamsoft.tetherfi.settings.SettingsEntry
 import com.pyamsoft.tetherfi.status.StatusEntry
-import com.pyamsoft.tetherfi.ui.ServerPortTypes
 import com.pyamsoft.tetherfi.ui.ServerViewState
 
 @Composable
@@ -65,7 +64,6 @@ fun MainContent(
     onUpdateTile: (RunningStatus) -> Unit,
 
     // Error
-    onEnableChangeFailed: (ServerPortTypes) -> Unit,
 ) {
   val statusLazyListState = rememberLazyListState()
   val behaviorLazyListState = rememberLazyListState()
@@ -125,7 +123,6 @@ fun MainContent(
             onOpenHotspotError = onOpenHotspotError,
             onOpenProxyError = onOpenProxyError,
             onOpenBroadcastError = onOpenBroadcastError,
-            onEnableChangeFailed = onEnableChangeFailed,
             onHttpEnabledChanged = onHttpEnabledChanged,
             onSocksEnabledChanged = onSocksEnabledChanged,
             onPortChanged = onPortChanged,

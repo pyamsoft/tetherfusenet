@@ -105,6 +105,7 @@ private fun newManager(
         shutdownBus = EventBus.create(),
         dispatchers = dispatchers,
         tweakPreferences = tweakPreferences,
+        wireGuardActivity = WireGuardClientActivity(),
     )
 
 class ClientManagerImplTest {

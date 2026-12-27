@@ -123,7 +123,6 @@ abstract class ServerAppModule {
   // Network Binder
   @Binds
   @CheckResult
-  @ServerInternalApi
   internal abstract fun bindNetworkBinder(impl: AndroidSocketBinder): SocketBinder
 
   @Binds

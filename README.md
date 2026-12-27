@@ -110,6 +110,23 @@ it is dependent on the speed and availability of your Android device's internet 
 To see a list of apps that are known to not work currently, see the
 [Wiki](https://github.com/pyamsoft/tetherfusenet/wiki/Known-Not-Working)
 
+### WireGuard tethering
+
+On the main **Status** screen, enable **WireGuard tethering** to share through WireGuard.
+HTTP and SOCKS are disabled while WireGuard is selected. Your proxy settings are reused when
+you turn WireGuard off.
+The phone forwards TCP and UDP from the encrypted tunnel using its existing internet connection.
+The WireGuard listener starts and stops with the TetherFuseNet foreground service.
+
+#### Manual WireGuard clients
+
+Select **Export .conf profile** on the phone. You can export before you
+start sharing. The endpoint defaults to the phone’s last Wi-Fi Direct address or `192.168.49.1`
+and can be edited before export. Import the file in a
+[WireGuard client](https://www.wireguard.com/install/) and connect to the TetherFuseNet Wi-Fi with
+its proxy set to **None**. Delete the exported copy after importing because it contains the
+client's private key. Update the endpoint in the client if the Wi-Fi Direct address changes.
+
 ## Privacy
 
 TetherFuseNet respects your privacy. TetherFuseNet is open source, and always will be. TetherFuseNet
@@ -126,6 +143,9 @@ TetherFuseNet is developed in the open on GitHub at:
 If you know a few things about Android programming and want to help out with
 development, you can do so by creating issue tickets to squash bugs, and
 proposing feature requests.
+
+APK builds also require Go 1.26.3 or later on `PATH` and Android NDK `28.2.13676358`.
+Run `go test ./...` from `wireguard/native` to test the userspace gateway with a WireGuard peer.
 
 ## Wiki
 
