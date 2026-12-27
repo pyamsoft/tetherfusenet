@@ -10,9 +10,10 @@ import (
 
 // localBind exposes the server only on the address assigned to the hotspot.
 type localBind struct {
-	host netip.Addr
-	mu   sync.RWMutex
-	conn *net.UDPConn
+	host       netip.Addr
+	mu         sync.RWMutex
+	conn       *net.UDPConn
+	openSocket func(port uint16) (*net.UDPConn, error)
 }
 
 func (b *localBind) Open(port uint16) ([]conn.ReceiveFunc, uint16, error) {
@@ -21,7 +22,13 @@ func (b *localBind) Open(port uint16) ([]conn.ReceiveFunc, uint16, error) {
 	if b.conn != nil {
 		return nil, 0, conn.ErrBindAlreadyOpen
 	}
-	socket, err := net.ListenUDP("udp4", net.UDPAddrFromAddrPort(netip.AddrPortFrom(b.host, port)))
+	var socket *net.UDPConn
+	var err error
+	if b.openSocket == nil {
+		socket, err = net.ListenUDP("udp4", net.UDPAddrFromAddrPort(netip.AddrPortFrom(b.host, port)))
+	} else {
+		socket, err = b.openSocket(port)
+	}
 	if err != nil {
 		return nil, 0, err
 	}

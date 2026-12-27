@@ -25,4 +25,18 @@ object WireGuardNative {
   external fun latestPacketTime(): Long
 
   external fun stop()
+
+  external fun setCompanionPeer(publicKey: String, ipv4: String, ipv6: String): String?
+
+  external fun startClient(
+      tun: Int,
+      socket: Int,
+      privateKey: String,
+      serverKey: String,
+      endpoint: String,
+  ): String?
+
+  external fun clientHandshakeTime(): Long
+
+  external fun stopClient()
 }

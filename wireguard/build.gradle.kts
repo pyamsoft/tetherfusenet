@@ -71,3 +71,8 @@ val buildWireGuard = tasks.register<BuildWireGuard>("buildWireGuard") {
 androidComponents.onVariants { variant ->
   variant.sources.jniLibs?.addGeneratedSourceDirectory(buildWireGuard, BuildWireGuard::libraries)
 }
+
+dependencies {
+  implementation("org.bouncycastle:bcprov-jdk18on:1.87")
+  testImplementation(libs.junit)
+}

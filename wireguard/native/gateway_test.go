@@ -55,6 +55,23 @@ func TestGateway(t *testing.T) {
 			checkUDP(t, clientStack, udp)
 		})
 	}
+	t.Run("enroll and remove companion while standard peer stays online", func(t *testing.T) {
+		private, public := testKeys(t)
+		companionAddresses := []netip.Addr{netip.MustParseAddr("10.215.67.3"), netip.MustParseAddr("fd84:36ea:6f51::3")}
+		key, _ := ipcKey(public)
+		if err := server.setCompanionPeer(key, companionAddresses); err != nil {
+			t.Fatal(err)
+		}
+		companion := testPeer(t, private, serverPublic, endpoint, companionAddresses)
+		destination := localUnicastAddress(t, true)
+		checkTCP(t, companion, destination)
+		checkUDP(t, companion, udpEcho(t, destination))
+		if err := server.setCompanionPeer("", nil); err != nil {
+			t.Fatal(err)
+		}
+		checkTCP(t, clientStack, destination)
+	})
+
 	t.Run("restart same endpoint", func(t *testing.T) {
 		server.close()
 		server = nil

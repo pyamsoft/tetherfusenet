@@ -102,6 +102,7 @@ gradle.lifecycle.beforeProject {
 rootProject.name = "TetherFuseNet"
 
 include(":app")
+include(":companion")
 include(":wireguard")
 
 include(":behavior")

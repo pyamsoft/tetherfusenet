@@ -18,10 +18,11 @@ import (
 const mtu = 1280
 
 type gateway struct {
-	device  *device.Device
-	virtual *packetDevice
-	stack   *stack.Stack
-	forward *forwarder
+	device        *device.Device
+	virtual       *packetDevice
+	stack         *stack.Stack
+	forward       *forwarder
+	companionPeer string
 }
 
 type gatewayConfig struct {
@@ -97,6 +98,27 @@ func (g *gateway) close() {
 	g.forward.close()
 	g.stack.Close()
 	g.stack.Wait()
+}
+
+func (g *gateway) setCompanionPeer(publicKey string, addrs []netip.Addr) error {
+	if g.companionPeer == publicKey {
+		return nil
+	}
+	var config strings.Builder
+	if g.companionPeer != "" {
+		fmt.Fprintf(&config, "public_key=%s\nremove=true\n", g.companionPeer)
+	}
+	if publicKey != "" {
+		fmt.Fprintf(&config, "public_key=%s\nreplace_allowed_ips=true\n", publicKey)
+		for _, addr := range addrs {
+			fmt.Fprintf(&config, "allowed_ip=%s\n", netip.PrefixFrom(addr, addr.BitLen()))
+		}
+	}
+	if err := g.device.IpcSet(config.String()); err != nil {
+		return err
+	}
+	g.companionPeer = publicKey
+	return nil
 }
 
 var _ tun.Device = (*packetDevice)(nil)

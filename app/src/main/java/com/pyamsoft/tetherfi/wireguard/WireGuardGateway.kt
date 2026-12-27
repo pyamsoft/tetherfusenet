@@ -20,6 +20,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.callbackFlow
@@ -27,6 +28,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -66,6 +68,11 @@ internal constructor(
   private var loaded = false
   private val profile = MutableStateFlow<Profile?>(null)
   val enabled = profile.map { it?.enabled == true }.distinctUntilChanged()
+  val companionPaired = profile.map { it?.companionKey != null }.distinctUntilChanged()
+  private val pairing = WireGuardPairingServer()
+  val pairingCode = pairing.code
+  private val mutablePairingError = MutableStateFlow<String?>(null)
+  val pairingError = mutablePairingError.asStateFlow()
 
   private val mutableStatus = MutableStateFlow<Status>(Status.Waiting)
   val status = mutableStatus.asStateFlow()
@@ -96,6 +103,7 @@ internal constructor(
       val enabled: Boolean,
       val host: Keys,
       val client: Keys,
+      val companionKey: String?,
   )
 
   private class Keys(val privateKey: String, val publicKey: String) {
@@ -112,8 +120,8 @@ internal constructor(
   private fun loadProfile() {
     if (loaded) return
     try {
-      val fields = profileFile.readFully().decodeToString().removeSuffix("\n").split('\n')
-      if (fields.size != 5) throw IOException("Could not read the WireGuard profile")
+      val fields = profileFile.readFully().decodeToString().split('\n')
+      if (fields.size !in 5..6) throw IOException("Could not read the WireGuard profile")
       val enabled =
           fields[0].toBooleanStrictOrNull()
               ?: throw IOException("Could not read the WireGuard profile")
@@ -122,6 +130,7 @@ internal constructor(
               enabled,
               Keys(fields[1], fields[2]),
               Keys(fields[3], fields[4]),
+              fields.getOrNull(5)?.ifEmpty { null },
           )
     } catch (_: FileNotFoundException) {
       // A profile is created the first time WireGuard is enabled.
@@ -146,6 +155,7 @@ internal constructor(
                   enabled,
                   existing?.host ?: Keys.generate(),
                   existing?.client ?: Keys.generate(),
+                  existing?.companionKey,
               )
           saveProfile(updated)
         }
@@ -159,8 +169,9 @@ internal constructor(
                 updated.host.publicKey,
                 updated.client.privateKey,
                 updated.client.publicKey,
+                updated.companionKey.orEmpty(),
             )
-            .joinToString("\n", postfix = "\n")
+            .joinToString("\n")
     val output = profileFile.startWrite()
     try {
       output.write(data.encodeToByteArray())
@@ -172,6 +183,72 @@ internal constructor(
     profile.value = updated
     updateStatus()
   }
+
+  suspend fun issuePairingCode() =
+      withContext(Dispatchers.IO) {
+        profileLock.withLock {
+          if (status.value !is Status.Listening || mutablePairingError.value != null) {
+            throw IOException("Start TetherFuseNet before pairing")
+          }
+          pairing.issueCode()
+        }
+      }
+
+  private fun installCompanionPeer(key: String?) {
+    val error =
+        WireGuardNative.setCompanionPeer(
+            key.orEmpty(),
+            PairingProtocol.CLIENT_IPV4,
+            PairingProtocol.CLIENT_IPV6,
+        )
+    if (error != null) throw IOException(error)
+  }
+
+  suspend fun removeCompanion() =
+      withContext(Dispatchers.IO) {
+        profileLock.withLock {
+          val config = profile.value ?: return@withLock
+          setCompanionPeer(config, null)
+          pairing.clearCode()
+        }
+      }
+
+  private fun setCompanionPeer(config: Profile, key: String?) {
+    val listening = status.value is Status.Listening
+    if (listening) installCompanionPeer(key)
+    try {
+      saveProfile(Profile(config.enabled, config.host, config.client, key))
+    } catch (e: IOException) {
+      if (listening) {
+        try {
+          installCompanionPeer(config.companionKey)
+        } catch (rollback: IOException) {
+          e.addSuppressed(rollback)
+        }
+      }
+      throw e
+    }
+  }
+
+  private suspend fun pairingResponse(request: PairingProtocol.Request): String? =
+      profileLock.withLock {
+        val config = profile.value?.takeIf { it.enabled } ?: return@withLock null
+        if (status.value !is Status.Listening) return@withLock null
+        if (request is PairingProtocol.Request.Probe) {
+          return@withLock config.host.publicKey.takeIf { request.publicKey == config.companionKey }
+        }
+        if (
+            request is PairingProtocol.Request.Enroll &&
+                pairing.isCurrent(request.pin) &&
+                request.publicKey != config.host.publicKey &&
+                request.publicKey != config.client.publicKey
+        ) {
+          if (request.publicKey != config.companionKey) setCompanionPeer(config, request.publicKey)
+          pairing.clearCode()
+          return@withLock config.host.publicKey
+        }
+        null
+      }
 
   suspend fun export(uri: Uri, host: String) =
       withContext(Dispatchers.IO) {
@@ -242,26 +319,41 @@ internal constructor(
         started = true
         clientActivity.monitor(WireGuardNative::latestPacketTime)
         profileLock.withLock {
+          installCompanionPeer(profile.value?.companionKey)
           if (mutableExportHost.value != host) {
             networkPreferences.edit().putString(LAST_HOST, host).apply()
             mutableExportHost.value = host
           }
           updateStatus(Status.Listening(host))
         }
-        combine(binder.preferredNetworkChanges(), defaultNetworkChanges()) { network, default ->
-              val handle = network?.networkHandle ?: 0L
-              handle to (if (handle == 0L) default else handle)
+        mutablePairingError.value = null
+        coroutineScope {
+          launch {
+            try {
+              pairing.serve(host, ::pairingResponse)
+            } catch (e: CancellationException) {
+              throw e
+            } catch (_: Exception) {
+              mutablePairingError.value = "Could not start Wi-Fi pairing"
+              pairing.clearCode()
             }
-            .distinctUntilChanged()
-            .collect { (network, route) ->
-              WireGuardNative.updateNetwork(network, route)
-            }
+          }
+          combine(binder.preferredNetworkChanges(), defaultNetworkChanges()) { network, default ->
+                val handle = network?.networkHandle ?: 0L
+                handle to (if (handle == 0L) default else handle)
+              }
+              .distinctUntilChanged()
+              .collect { (network, route) ->
+                WireGuardNative.updateNetwork(network, route)
+              }
+        }
       }
     } finally {
       if (started) {
         withContext(NonCancellable) {
           profileLock.withLock {
             updateStatus(Status.Waiting)
+            pairing.clearCode()
             clientActivity.stop()
             WireGuardNative.stop()
           }
@@ -283,7 +375,11 @@ internal constructor(
                       }
                     }
               }
-              .distinctUntilChanged()
+              .distinctUntilChanged { old, new ->
+                old?.first == new?.first &&
+                    old?.second?.host === new?.second?.host &&
+                    old?.second?.client === new?.second?.client
+              }
               .collectLatest { request ->
                 updateStatus(Status.Waiting)
                 if (request == null) return@collectLatest

@@ -21,15 +21,27 @@ static inline jstring new_utf(JNIEnv *env, const char *value) {
 import "C"
 
 import (
+	"errors"
+	"fmt"
+	"net"
 	"net/netip"
+	"os"
+	"strconv"
+	"strings"
 	"sync"
 	"syscall"
 	"unsafe"
+
+	"golang.org/x/sys/unix"
+	"golang.zx2c4.com/wireguard/device"
+	"golang.zx2c4.com/wireguard/tun"
 )
 
 var (
 	gatewayLock    sync.Mutex
 	runningGateway *gateway
+	clientLock     sync.Mutex
+	runningClient  *device.Device
 )
 
 func readString(env *C.JNIEnv, value C.jstring) string {
@@ -120,5 +132,132 @@ func Java_com_pyamsoft_tetherfi_wireguard_WireGuardNative_stop(env *C.JNIEnv, re
 	if runningGateway != nil {
 		runningGateway.close()
 		runningGateway = nil
+	}
+}
+
+//export Java_com_pyamsoft_tetherfi_wireguard_WireGuardNative_setCompanionPeer
+func Java_com_pyamsoft_tetherfi_wireguard_WireGuardNative_setCompanionPeer(env *C.JNIEnv, receiver C.jobject, key, ipv4, ipv6 C.jstring) C.jstring {
+	gatewayLock.Lock()
+	defer gatewayLock.Unlock()
+	if runningGateway == nil {
+		return writeString(env, "WireGuard is not running")
+	}
+	publicKey := readString(env, key)
+	if publicKey != "" {
+		var err error
+		publicKey, err = ipcKey(publicKey)
+		if err != nil {
+			return writeString(env, err.Error())
+		}
+	}
+	v4, err4 := netip.ParseAddr(readString(env, ipv4))
+	v6, err6 := netip.ParseAddr(readString(env, ipv6))
+	if err4 != nil || err6 != nil || !v4.Is4() || !v6.Is6() {
+		return writeString(env, "Invalid companion addresses")
+	}
+	if err := runningGateway.setCompanionPeer(publicKey, []netip.Addr{v4, v6}); err != nil {
+		return writeString(env, err.Error())
+	}
+	return 0
+}
+
+//export Java_com_pyamsoft_tetherfi_wireguard_WireGuardNative_startClient
+func Java_com_pyamsoft_tetherfi_wireguard_WireGuardNative_startClient(env *C.JNIEnv, receiver C.jobject, tunFD, socketFD C.jint, privateKey, serverKey, endpoint C.jstring) C.jstring {
+	clientLock.Lock()
+	defer clientLock.Unlock()
+	if runningClient != nil {
+		return writeString(env, "WireGuard VPN is already running")
+	}
+	private, privateErr := ipcKey(readString(env, privateKey))
+	peer, peerErr := ipcKey(readString(env, serverKey))
+	remote, remoteErr := netip.ParseAddrPort(readString(env, endpoint))
+	if privateErr != nil || peerErr != nil || remoteErr != nil || !remote.Addr().Is4() {
+		return writeString(env, "Invalid WireGuard VPN configuration")
+	}
+	client, err := startClient(int(tunFD), int(socketFD), private, peer, remote)
+	if err != nil {
+		return writeString(env, err.Error())
+	}
+	runningClient = client
+	return 0
+}
+
+func startClient(tunFD, socketFD int, private, peer string, remote netip.AddrPort) (*device.Device, error) {
+	dup, err := unix.Dup(socketFD)
+	if err != nil {
+		return nil, err
+	}
+	file := os.NewFile(uintptr(dup), "wireguard-udp")
+	packet, err := net.FilePacketConn(file)
+	file.Close()
+	if err != nil {
+		return nil, err
+	}
+	udp, ok := packet.(*net.UDPConn)
+	if !ok {
+		packet.Close()
+		return nil, errors.New("WireGuard requires a UDP socket")
+	}
+	fd, err := unix.Dup(tunFD)
+	if err != nil {
+		udp.Close()
+		return nil, err
+	}
+	virtual, _, err := tun.CreateUnmonitoredTUNFromFD(fd)
+	if err != nil {
+		unix.Close(fd)
+		udp.Close()
+		return nil, err
+	}
+	used := false
+	bind := &localBind{openSocket: func(uint16) (*net.UDPConn, error) {
+		if used {
+			return nil, net.ErrClosed
+		}
+		used = true
+		return udp, nil
+	}}
+	wg := device.NewDevice(virtual, bind, device.NewLogger(device.LogLevelSilent, ""))
+	config := fmt.Sprintf("private_key=%s\nreplace_peers=true\npublic_key=%s\nendpoint=%s\nallowed_ip=0.0.0.0/0\nallowed_ip=::/0\npersistent_keepalive_interval=25\n", private, peer, remote)
+	if err := wg.IpcSet(config); err != nil {
+		wg.Close()
+		udp.Close()
+		return nil, err
+	}
+	if err := wg.Up(); err != nil {
+		wg.Close()
+		udp.Close()
+		return nil, err
+	}
+	return wg, nil
+}
+
+//export Java_com_pyamsoft_tetherfi_wireguard_WireGuardNative_clientHandshakeTime
+func Java_com_pyamsoft_tetherfi_wireguard_WireGuardNative_clientHandshakeTime(env *C.JNIEnv, receiver C.jobject) C.jlong {
+	clientLock.Lock()
+	defer clientLock.Unlock()
+	if runningClient == nil {
+		return 0
+	}
+	stats, err := runningClient.IpcGet()
+	if err != nil {
+		return 0
+	}
+	for _, line := range strings.Split(stats, "\n") {
+		if seconds, found := strings.CutPrefix(line, "last_handshake_time_sec="); found {
+			stamp, _ := strconv.ParseInt(seconds, 10, 64)
+			return C.jlong(stamp)
+		}
+	}
+	return 0
+}
+
+//export Java_com_pyamsoft_tetherfi_wireguard_WireGuardNative_stopClient
+func Java_com_pyamsoft_tetherfi_wireguard_WireGuardNative_stopClient(env *C.JNIEnv, receiver C.jobject) {
+	clientLock.Lock()
+	defer clientLock.Unlock()
+	if runningClient != nil {
+		runningClient.Close()
+		runningClient = nil
 	}
 }

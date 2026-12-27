@@ -118,9 +118,25 @@ you turn WireGuard off.
 The phone forwards TCP and UDP from the encrypted tunnel using its existing internet connection.
 The WireGuard listener starts and stops with the TetherFuseNet foreground service.
 
+#### Companion setup
+
+1. Install **TetherFuseNet Companion** on the Android device. Join the TetherFuseNet Wi-Fi and set
+   its Wi-Fi proxy to **None**.
+2. On the phone, select **Companion**, then **Pair device** while WireGuard tethering is running.
+   Enter the eight-digit PIN in Companion, choose **Pair and connect**, and approve Android's VPN
+   prompt. If automatic discovery fails, enter the phone IP address shown under **Companion**.
+3. In Companion, choose **Open Android VPN settings**, select **TetherFuseNet Companion**, then turn
+   on **Always-on VPN**. Leave **Block connections without VPN** off if the device should be able
+   to use other Wi-Fi networks when the phone is away.
+
+Companion keeps its private key on the Android device. It discovers the paired phone on Wi-Fi each time
+it connects, including when the Wi-Fi Direct address changes. If the device suspends its network
+stack during sleep, Companion checks the connection and rebuilds the tunnel on wake. Android's
+Always-on setting lets the system relaunch the service if it stops.
+
 #### Manual WireGuard clients
 
-Select **Export .conf profile** on the phone. You can export before you
+Select **WireGuard client**, then **Export .conf profile** on the phone. You can export before you
 start sharing. The endpoint defaults to the phone’s last Wi-Fi Direct address or `192.168.49.1`
 and can be edited before export. Import the file in a
 [WireGuard client](https://www.wireguard.com/install/) and connect to the TetherFuseNet Wi-Fi with
@@ -146,6 +162,7 @@ proposing feature requests.
 
 APK builds also require Go 1.26.3 or later on `PATH` and Android NDK `28.2.13676358`.
 Run `go test ./...` from `wireguard/native` to test the userspace gateway with a WireGuard peer.
+The companion APK is built with `:companion:assembleDebug`.
 
 ## Wiki
 
