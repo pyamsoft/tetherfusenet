@@ -17,7 +17,6 @@
 package com.pyamsoft.tetherfi.main
 
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.ZeroCornerSize
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -69,7 +68,6 @@ fun MainTopBar(
           ),
   ) {
     MainToolbar(
-        modifier = Modifier.statusBarsPadding(),
         appName = appName,
     )
   }
