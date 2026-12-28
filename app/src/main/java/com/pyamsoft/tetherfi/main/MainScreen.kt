@@ -32,7 +32,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -120,14 +119,14 @@ fun MainScreen(
         modifier =
             Modifier.padding(
                 // Do NOT use bottom padding so that we can "full bleed" into the nav bar
-                start = remember(pv, layoutDirection) { pv.calculateStartPadding(layoutDirection) },
-                end = remember(pv, layoutDirection) { pv.calculateEndPadding(layoutDirection) },
+                start = pv.calculateStartPadding(layoutDirection),
+                end = pv.calculateEndPadding(layoutDirection),
             ),
         contentAlignment = Alignment.Center,
     ) {
       MainContent(
           modifier = Modifier.fillMaxSize(),
-          topPadding = remember(pv) { pv.calculateTopPadding() },
+          topPadding = pv.calculateTopPadding(),
           appName = appName,
           pagerState = pagerState,
           state = state,
