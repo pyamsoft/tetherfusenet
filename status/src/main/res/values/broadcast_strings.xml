@@ -32,7 +32,7 @@
     name="expert_preferred_network_description"
   >Change which connect type %1$s uses for Hotspot communication</string>
 
-  <string name="expert_preferred_network_none_title">Active Network</string>
+  <string name="expert_preferred_network_none_title">Active</string>
   <string name="expert_preferred_network_none_description">
     Connections to the Hotspot will go over the device\'s active connection.
   </string>
@@ -42,7 +42,7 @@
     Connections to the Hotspot will go over Wi-Fi connection if available
   </string>
 
-  <string name="expert_preferred_network_cellular_title">Cellular Data</string>
+  <string name="expert_preferred_network_cellular_title">Cellular</string>
   <string name="expert_preferred_network_cellular_description">
     Connections to the Hotspot will go over Cellular Data connection if available
   </string>
