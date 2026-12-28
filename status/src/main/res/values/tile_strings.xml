@@ -20,10 +20,6 @@
 
   <!-- TODO(Peter): Need zh-rTW translation -->
   <string
-    name="tile_broadcast_error"
-    tools:ignore="MissingTranslation"
-  >Broadcast Error</string>
-  <string
     name="tile_proxy_error"
     tools:ignore="MissingTranslation"
   >Proxy Error</string>

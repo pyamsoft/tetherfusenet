@@ -26,12 +26,6 @@
 
   <!-- TODO(Peter): Need zh-rTW translation -->
   <string
-    name="hotspot_initialization_error"
-    tools:ignore="MissingTranslation"
-  >Hotspot Initialization Error</string>
-
-  <!-- TODO(Peter): Need zh-rTW translation -->
-  <string
     name="hotspot_group_removed"
     tools:ignore="MissingTranslation"
   >Hotspot Removed</string>

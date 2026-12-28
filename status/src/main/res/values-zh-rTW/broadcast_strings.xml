@@ -29,9 +29,6 @@
   </string>
 
   <string name="expert_preferred_network_title">偏好的網路</string>
-  <string
-    name="expert_preferred_network_description"
-  >變更 %1$s 用於熱點資料傳輸的連接類型</string>
 
   <string name="expert_preferred_network_none_title">當前作用中的網路</string>
   <string name="expert_preferred_network_none_description">

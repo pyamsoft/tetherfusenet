@@ -28,9 +28,6 @@
   </string>
 
   <string name="expert_preferred_network_title">Preferred Network</string>
-  <string
-    name="expert_preferred_network_description"
-  >Change which connect type %1$s uses for Hotspot communication</string>
 
   <string name="expert_preferred_network_none_title">Active</string>
   <string name="expert_preferred_network_none_description">

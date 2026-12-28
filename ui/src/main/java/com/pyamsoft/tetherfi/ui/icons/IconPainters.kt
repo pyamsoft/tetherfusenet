@@ -42,8 +42,6 @@ object IconPainters {
 
   @Composable fun keyboardArrowDown() = painterResource(R.drawable.keyboard_arrow_down_24px)
 
-  @Composable fun settings() = painterResource(R.drawable.settings_24px)
-
   @Composable fun moreVert() = painterResource(R.drawable.more_vert_24px)
 
   @Composable fun warning() = painterResource(R.drawable.warning_24px)
