@@ -16,6 +16,11 @@
 
 package com.pyamsoft.tetherfi.status.sections.broadcast
 
+import androidx.compose.animation.CapturedAnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -81,78 +86,80 @@ internal fun LazyListScope.renderBroadcastFrequency(
     val broadcastType by serverViewState.broadcastType.collectAsStateWithLifecycle()
 
     // Render only if Wifi Direct
-    if (broadcastType != BroadcastType.WIFI_DIRECT) {
-      return@item
-    }
-
-    Card(
-        modifier = itemModifier.padding(top = MaterialTheme.keylines.content),
-        border =
-            BorderStroke(
-                width = 2.dp,
-                color = MaterialTheme.colorScheme.primaryContainer,
-            ),
-        shape = MaterialTheme.shapes.large,
+    CapturedAnimatedVisibility(
+        visible = broadcastType == BroadcastType.WIFI_DIRECT,
+        enter = fadeIn() + expandVertically(),
+        exit = fadeOut() + shrinkVertically(),
     ) {
-      Column {
-        if (canUseCustomConfig) {
-          val currentBand by state.band.collectAsStateWithLifecycle()
-          val allBands = remember { ServerNetworkBand.entries.filter { it.enabled } }
-          // Default to legacy since we must show someting
-          val displayBand = remember(currentBand) { currentBand ?: ServerNetworkBand.LEGACY }
+      Card(
+          modifier = itemModifier.padding(top = MaterialTheme.keylines.content),
+          border =
+              BorderStroke(
+                  width = 2.dp,
+                  color = MaterialTheme.colorScheme.primaryContainer,
+              ),
+          shape = MaterialTheme.shapes.large,
+      ) {
+        Column {
+          if (canUseCustomConfig) {
+            val currentBand by state.band.collectAsStateWithLifecycle()
+            val allBands = remember { ServerNetworkBand.entries.filter { it.enabled } }
+            // Default to legacy since we must show someting
+            val displayBand = remember(currentBand) { currentBand ?: ServerNetworkBand.LEGACY }
 
-          val handleResolveStrings by rememberUpdatedState { band: ServerNetworkBand ->
-            when (band) {
-              ServerNetworkBand.LEGACY -> BAND_24GHZ_STRINGS
-              ServerNetworkBand.MODERN -> BAND_5GHZ_STRINGS
-              ServerNetworkBand.MODERN_6 -> BAND_6GHZ_STRINGS
+            val handleResolveStrings by rememberUpdatedState { band: ServerNetworkBand ->
+              when (band) {
+                ServerNetworkBand.LEGACY -> BAND_24GHZ_STRINGS
+                ServerNetworkBand.MODERN -> BAND_5GHZ_STRINGS
+                ServerNetworkBand.MODERN_6 -> BAND_6GHZ_STRINGS
+              }
             }
+
+            BroadcastSelection(
+                modifier = Modifier.padding(top = MaterialTheme.keylines.content),
+                isEditable = isEditable,
+                onSelect = onSelectBand,
+                currentSelection = displayBand,
+                allSelections = allBands,
+                title = R.string.broadcast_frequency,
+                onResolveStrings = { handleResolveStrings(it) },
+            )
+
+            Spacer(
+                modifier = Modifier.height(MaterialTheme.keylines.content),
+            )
+          } else {
+            Text(
+                modifier =
+                    Modifier.padding(horizontal = MaterialTheme.keylines.content)
+                        .padding(top = MaterialTheme.keylines.content),
+                text = stringResource(R.string.broadcast_frequency),
+                style =
+                    MaterialTheme.typography.headlineSmall.copy(
+                        fontWeight = FontWeight.W700,
+                        color =
+                            MaterialTheme.colorScheme.primary.copy(
+                                alpha = textAlpha(isEditable),
+                            ),
+                    ),
+            )
+
+            Text(
+                modifier =
+                    Modifier.padding(horizontal = MaterialTheme.keylines.content)
+                        .padding(bottom = MaterialTheme.keylines.content)
+                        .padding(top = MaterialTheme.keylines.baseline),
+                text = stringResource(R.string.network_bands_system_defined),
+                style =
+                    MaterialTheme.typography.bodyLarge.copy(
+                        fontWeight = FontWeight.W700,
+                        color =
+                            MaterialTheme.colorScheme.onSecondaryContainer.copy(
+                                alpha = surfaceAlpha(isEditable),
+                            ),
+                    ),
+            )
           }
-
-          BroadcastSelection(
-              modifier = Modifier.padding(top = MaterialTheme.keylines.content),
-              isEditable = isEditable,
-              onSelect = onSelectBand,
-              currentSelection = displayBand,
-              allSelections = allBands,
-              title = R.string.broadcast_frequency,
-              onResolveStrings = { handleResolveStrings(it) },
-          )
-
-          Spacer(
-              modifier = Modifier.height(MaterialTheme.keylines.content),
-          )
-        } else {
-          Text(
-              modifier =
-                  Modifier.padding(horizontal = MaterialTheme.keylines.content)
-                      .padding(top = MaterialTheme.keylines.content),
-              text = stringResource(R.string.broadcast_frequency),
-              style =
-                  MaterialTheme.typography.headlineSmall.copy(
-                      fontWeight = FontWeight.W700,
-                      color =
-                          MaterialTheme.colorScheme.primary.copy(
-                              alpha = textAlpha(isEditable),
-                          ),
-                  ),
-          )
-
-          Text(
-              modifier =
-                  Modifier.padding(horizontal = MaterialTheme.keylines.content)
-                      .padding(bottom = MaterialTheme.keylines.content)
-                      .padding(top = MaterialTheme.keylines.baseline),
-              text = stringResource(R.string.network_bands_system_defined),
-              style =
-                  MaterialTheme.typography.bodyLarge.copy(
-                      fontWeight = FontWeight.W700,
-                      color =
-                          MaterialTheme.colorScheme.onSecondaryContainer.copy(
-                              alpha = surfaceAlpha(isEditable),
-                          ),
-                  ),
-          )
         }
       }
     }

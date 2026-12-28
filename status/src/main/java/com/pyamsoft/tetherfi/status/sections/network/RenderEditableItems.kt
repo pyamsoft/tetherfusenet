@@ -19,6 +19,11 @@
 package com.pyamsoft.tetherfi.status.sections.network
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.CapturedAnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -92,7 +97,11 @@ internal fun LazyListScope.renderEditableItems(
   ) {
     val broadcastType by serverViewState.broadcastType.collectAsStateWithLifecycle()
 
-    if (broadcastType == BroadcastType.WIFI_DIRECT) {
+    CapturedAnimatedVisibility(
+        visible = broadcastType == BroadcastType.WIFI_DIRECT,
+        enter = fadeIn() + expandVertically(),
+        exit = fadeOut() + shrinkVertically(),
+    ) {
       NetworkSetupExplainer(
           modifier = modifier,
           appName = appName,
